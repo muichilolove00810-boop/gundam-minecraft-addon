@@ -1,0 +1,1 @@
+BL="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe"; rm -rf /tmp/dpt; "$BL" -b --factory-startup --python-exit-code 1 --python ms_engine.py -- meta /tmp/dpt $1 2>&1 | grep -vE "^Blender|^$" | tail -12

@@ -1,0 +1,11 @@
+# 만들어지는 결과물 (source 의 빌드 스크립트로 다시 만든다. 완성본은 GitHub Release 에 올린다)
+nu_gundam_datapack/
+nu_gundam_resourcepack/
+bedrock/
+release/
+test_instance/
+screenshots/
+blender/render/
+__pycache__/
+*.pyc
+*.log

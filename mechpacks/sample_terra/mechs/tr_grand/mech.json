@@ -1,0 +1,71 @@
+{
+ "id": "tr_grand",
+ "model": "tr_grand.bbmodel",
+ "ko": "그랜드 테라",
+ "en": "TR-X GRAND TERRA",
+ "height": 30.0,
+ "skeleton": "custom",
+ "bones": {
+  "waist": "waist",
+  "torso": "torso",
+  "head": "head",
+  "left_shoulder": "hoodL",
+  "left_arm": "uarmL",
+  "left_forearm": "farmL",
+  "left_thigh": "thighL",
+  "left_shin": "shinL",
+  "left_foot": "footL",
+  "right_shoulder": "hoodR",
+  "right_arm": "uarmR",
+  "right_forearm": "farmR",
+  "right_thigh": "thighR",
+  "right_shin": "shinR",
+  "right_foot": "footR",
+  "rifle": "rifle",
+  "left_wing": "wingL",
+  "right_wing": "wingR"
+ },
+ "beam_color": "FFE060",
+ "weapons": {
+  "1": [
+   "melee",
+   "대지 가르기",
+   {}
+  ],
+  "2": [
+   "beam3",
+   "삼중 빔",
+   {}
+  ],
+  "3": [
+   "mega",
+   "테라 블래스터",
+   {
+    "src": "chest"
+   }
+  ],
+  "5": [
+   "gat",
+   "어깨 개틀링",
+   {
+    "src": "hood"
+   }
+  ]
+ },
+ "abilities": {
+  "speed": 0.85,
+  "boost": 0.9,
+  "fly": true,
+  "step": 9.0,
+  "damage": 1.6
+ },
+ "combine": {
+  "members": [
+   "tr_digger",
+   "tr_hauler",
+   "tr_flyer"
+  ],
+  "range": 48,
+  "name": "그랜드 테라"
+ }
+}

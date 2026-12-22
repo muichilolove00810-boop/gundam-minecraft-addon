@@ -1,0 +1,73 @@
+{
+ "id": "tr_flyer",
+ "model": "tr_flyer.bbmodel",
+ "ko": "테라 플라이어",
+ "en": "TR-3 FLYER",
+ "height": 14.0,
+ "skeleton": "custom",
+ "bones": {
+  "waist": "waist",
+  "torso": "torso",
+  "head": "head",
+  "left_shoulder": "hoodL",
+  "left_arm": "uarmL",
+  "left_forearm": "farmL",
+  "left_thigh": "thighL",
+  "left_shin": "shinL",
+  "left_foot": "footL",
+  "right_shoulder": "hoodR",
+  "right_arm": "uarmR",
+  "right_forearm": "farmR",
+  "right_thigh": "thighR",
+  "right_shin": "shinR",
+  "right_foot": "footR",
+  "rifle": "rifle",
+  "left_wing": "wingL",
+  "right_wing": "wingR"
+ },
+ "beam_color": "FF5050",
+ "weapons": {
+  "1": [
+   "melee",
+   "날개 칼날",
+   {}
+  ],
+  "2": [
+   "rapid",
+   "속사 빔",
+   {}
+  ],
+  "3": [
+   "missile",
+   "정찰 미사일",
+   {
+    "src": "back"
+   }
+  ],
+  "5": [
+   "vulcan",
+   "기수 발칸",
+   {}
+  ]
+ },
+ "transform": {
+  "kind": "custom",
+  "name": "제트기",
+  "move": "fly",
+  "body": [
+   1.5,
+   82
+  ],
+  "speed": [
+   2.0,
+   1.1
+  ]
+ },
+ "abilities": {
+  "speed": 1.1,
+  "boost": 1.2,
+  "fly": true,
+  "step": 7.4,
+  "damage": 1.0
+ }
+}

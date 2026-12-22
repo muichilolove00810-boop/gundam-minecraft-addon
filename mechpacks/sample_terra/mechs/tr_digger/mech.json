@@ -1,0 +1,59 @@
+{
+ "id": "tr_digger",
+ "model": "tr_digger.bbmodel",
+ "ko": "테라 디거",
+ "en": "TR-1 DIGGER",
+ "height": 15.0,
+ "skeleton": "custom",
+ "bones": {
+  "waist": "waist",
+  "torso": "torso",
+  "head": "head",
+  "left_shoulder": "hoodL",
+  "left_arm": "uarmL",
+  "left_forearm": "farmL",
+  "left_thigh": "thighL",
+  "left_shin": "shinL",
+  "left_foot": "footL",
+  "right_shoulder": "hoodR",
+  "right_arm": "uarmR",
+  "right_forearm": "farmR",
+  "right_thigh": "thighR",
+  "right_shin": "shinR",
+  "right_foot": "footR",
+  "sword": "saber"
+ },
+ "beam_color": "FFB040",
+ "melee_stance": true,
+ "weapons": {
+  "1": [
+   "melee",
+   "굴착 드릴",
+   {}
+  ],
+  "2": [
+   "mg",
+   "리벳 기관총",
+   {}
+  ],
+  "3": [
+   "grenade",
+   "발파 장약",
+   {
+    "src": "hand"
+   }
+  ],
+  "5": [
+   "vulcan",
+   "파편 기관포",
+   {}
+  ]
+ },
+ "abilities": {
+  "speed": 0.9,
+  "boost": 0.9,
+  "fly": true,
+  "step": 8.5,
+  "damage": 1.2
+ }
+}

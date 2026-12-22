@@ -1,0 +1,51 @@
+{
+ "id": "tr_hauler",
+ "model": "tr_hauler.bbmodel",
+ "ko": "테라 하울러",
+ "en": "TR-2 HAULER",
+ "height": 16.0,
+ "skeleton": "standard",
+ "bones": {
+  "waist": "waist",
+  "torso": "torso",
+  "head": "head",
+  "left_shoulder": "hoodL",
+  "left_arm": "uarmL",
+  "left_forearm": "farmL",
+  "left_thigh": "thighL",
+  "left_shin": "shinL",
+  "left_foot": "footL",
+  "right_shoulder": "hoodR",
+  "right_arm": "uarmR",
+  "right_forearm": "farmR",
+  "right_thigh": "thighR",
+  "right_shin": "shinR",
+  "right_foot": "footR",
+  "rifle": "rifle"
+ },
+ "beam_color": "60C0FF",
+ "weapons": {
+  "1": [
+   "fist",
+   "화물 강타",
+   {}
+  ],
+  "2": [
+   "beam",
+   "견인 빔",
+   {}
+  ],
+  "3": [
+   "missile",
+   "구조 신호탄",
+   {
+    "src": "back"
+   }
+  ],
+  "5": [
+   "vulcan",
+   "경고 사격",
+   {}
+  ]
+ }
+}

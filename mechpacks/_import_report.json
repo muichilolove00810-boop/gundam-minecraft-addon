@@ -1,0 +1,69 @@
+{
+ "ob_bastion": {
+  "errors": [],
+  "warnings": [
+   "OBJ 에 뼈 대응이 없어 자동 분할(키에 맞춘 사람형 골격)로 나눔",
+   "뼈 대응이 없어 사람형 골격으로 자동 분할함"
+  ],
+  "stats": {
+   "parts": 15,
+   "elements": 605,
+   "textures": 1,
+   "cls": "mx_ob_bastion",
+   "height": 21.0,
+   "seat": 21.53
+  }
+ },
+ "tr_digger": {
+  "errors": [],
+  "warnings": [],
+  "stats": {
+   "parts": 16,
+   "elements": 36,
+   "textures": 1,
+   "cls": "mx_tr_digger",
+   "height": 15.0,
+   "seat": 12.33
+  }
+ },
+ "tr_flyer": {
+  "errors": [],
+  "warnings": [],
+  "stats": {
+   "parts": 18,
+   "elements": 38,
+   "textures": 1,
+   "cls": "mx_tr_flyer",
+   "height": 14.0,
+   "seat": 11.92
+  }
+ },
+ "tr_grand": {
+  "errors": [],
+  "warnings": [],
+  "stats": {
+   "parts": 18,
+   "elements": 39,
+   "textures": 1,
+   "cls": "mx_tr_grand",
+   "height": 30.0,
+   "seat": 25.41
+  }
+ },
+ "tr_hauler": {
+  "errors": [],
+  "warnings": [
+   "왼위팔 관절이 표준 골격과 0.9m 차이 (공용 골격으로 옮김)",
+   "오른위팔 관절이 표준 골격과 0.9m 차이 (공용 골격으로 옮김)",
+   "공용 골격에서는 애니메이션/자세가 적용되지 않음"
+  ],
+  "stats": {
+   "parts": 16,
+   "elements": 36,
+   "textures": 1,
+   "cls": "msb",
+   "height": 16.0,
+   "seat": 13.43
+  }
+ }
+}

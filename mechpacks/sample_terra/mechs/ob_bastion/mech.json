@@ -1,0 +1,45 @@
+{
+ "id": "ob_bastion",
+ "ko": "바스티온",
+ "en": "OB-1 BASTION",
+ "model": "bastion.obj",
+ "units_per_meter": 1,
+ "height": 21.0,
+ "skeleton": "custom",
+ "voxel": 0.45,
+ "bones": {
+  "bastion": null
+ },
+ "beam_color": "60FFB0",
+ "weapons": {
+  "1": [
+   "fist",
+   "방벽 강타",
+   {}
+  ],
+  "2": [
+   "mg",
+   "포탑 기관총",
+   {}
+  ],
+  "3": [
+   "bz",
+   "방벽 포",
+   {
+    "src": "chest"
+   }
+  ],
+  "5": [
+   "vulcan",
+   "근접 방어포",
+   {}
+  ]
+ },
+ "abilities": {
+  "speed": 0.8,
+  "boost": 0.8,
+  "fly": false,
+  "step": 7.4,
+  "damage": 1.3
+ }
+}
