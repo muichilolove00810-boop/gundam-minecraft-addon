@@ -1058,7 +1058,7 @@ def decks(u):      # 플레이어가 설 수 있는 어깨 위 받침: (x, y, z,
     return out
 SHULK = lambda S: '{id:"minecraft:shulker",Tags:[ms_deck],NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b,attributes:[{id:"minecraft:scale",base:%sd}],active_effects:[{id:"minecraft:invisibility",amplifier:0b,duration:-1,show_particles:0b,show_icon:0b,ambient:1b}]}' % S
 UNI_KO = {u['id']: u['ko'] for f in glob.glob(metad+'/[a-z]*.json') for u in json.load(open(f, encoding='utf8')).values() if u}      # 합체 기체 이름
-EXT = {}; INFO_ = {}
+EXT = {}; INFO_ = {}; DECKS_ = {}
 for u in UN:
     id = u['id']; P = u['parts']; col = [int(u['beam'][i:i+2], 16) for i in (0, 2, 4)]; W = {int(k): ((DEF[int(k)], v, {}) if isinstance(v, str) else (v[0], v[1], v[2] if len(v) > 2 else {})) for k, v in u['w'].items()}
     cv = lambda q: '['+','.join('%.2f' % (x/255*(1-q)+q) for x in col)+']'; cb, ca = cv(0), cv(.75)
@@ -1072,7 +1072,7 @@ for u in UN:
     if tfk or cb or mt: tags.append('nu_xs')
     if mt: tags.append('nu_fm')
     if u.get('tall'): tags += ['nu_tall', 'nu_ntd']
-    DK = decks(u)
+    DK = decks(u); DECKS_[id] = [[x, round(y+SEAT+S_, 2), z, S_] for x, y, z, S_ in DK]      # 베드락: 받침 윗면 높이(발 기준)
     if u.get('ship') or u.get('tall'): tags.append('nu_nr')
     if DK: tags.append('nu_dk')
     if u.get('tall') or mt and mt[0].get('tall'): tags.append('nu_stg')
@@ -1213,4 +1213,4 @@ for n in _O:
             A_, t, h = W_[n]
             if not h: w_ = ((A_@pts.T).T+t)*K; R_ = max(R_, np.hypot(w_[:, 0], w_[:, 2]).max()); a = min(a, w_[:, 1].min()-eye); b = max(b, w_[:, 1].max()-eye)
     H_.append([round(-2.5*K, 1), 0, 0] if n in M.WEAPON else [round(float(R_)+1.5, 1), round(float(a)-2, 1), round(float(b)+2, 1)])      # 손에 든 무기는 1인칭에서도 보인다: 눈 가까이만 숨김
-json.dump(H_, open(f'{metad}/_hide_{CLS}.json', 'w')); print('DP ok', CLS, 'units', len(UN))
+json.dump(DECKS_, open(f'{metad}/_decks_{CLS}.json', 'w')); json.dump(H_, open(f'{metad}/_hide_{CLS}.json', 'w')); print('DP ok', CLS, 'units', len(UN))

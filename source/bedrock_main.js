@@ -17,7 +17,7 @@ const REACH = { melee: [[9], 9], fist: [[10], 6], whip: [[8, 15, 22], 5], flame:
 const SPEED = { walk: 0.42, fly: 1.15 }; // 블록/틱
 const PREFIX = "gundam:w_";
 const TF_TICKS = 25; // 변신에 걸리는 시간
-const FX = ["gundam_shot", "gundam_lift", "gundam_fx"]; // 맞지 않는 것들: 탄, 와이어, 잔해, 방어막, 분리 유닛
+const FX = ["gundam_shot", "gundam_lift", "gundam_fx", "gundam_deck"]; // 맞지 않는 것들: 탄, 와이어, 잔해, 방어막, 분리 유닛
 const WRECK = ["torso", "waist", "head", "hoodL", "hoodR", "uarmL", "uarmR", "farmL", "farmR", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "shield", "rifle", "bazooka", "wingL", "wingR"]; // gundam:part 번호
 const NTD_TICKS = 6000, SPACE_UP = 300, SPACE_DOWN = 5; // 디스트로이 모드 5분, 우주로 나가는 높이, 지상으로 떨어지는 높이
 
@@ -943,7 +943,44 @@ function buildRocks(t0) {
   }
 }
 
+// ---------- 어깨 받침: 플레이어가 기체 어깨 위에 설 수 있게 (자바의 보이지 않는 셜커와 같은 자리). 몸 충돌 상자는 받침보다 낮다 ----------
+const decks = new Map(); // 기체 id -> 받침 엔티티들
+let deckTick = 0;
+function runDecks() {
+  const dims = new Set(world.getPlayers().map((p) => p.dimension.id)), live = new Set();
+  for (const id of dims) {
+    const dim = world.getDimension(id);
+    for (const mech of dim.getEntities({ families: [FAMILY] })) {
+      const m = MECHS[idOf(mech)];
+      if (!m?.dk) continue;
+      live.add(mech.id);
+      let list = (decks.get(mech.id) ?? []).filter((e) => e.isValid);
+      if (list.length < m.dk.length) { // 다시 불러온 세계: 남아 있는 받침을 찾고, 모자라면 만든다
+        const old = dim.getEntities({ type: "gundam:deck", location: mech.location, maxDistance: 40 }).filter((e) => e.getDynamicProperty("p") === mech.id);
+        list = old.slice(0, m.dk.length);
+        old.slice(m.dk.length).forEach((e) => e.remove());
+        while (list.length < m.dk.length) {
+          const e = dim.spawnEntity("gundam:deck", mech.location);
+          e.setDynamicProperty("p", mech.id);
+          e.triggerEvent("gundam:s" + Math.max(1, Math.min(8, Math.ceil(m.dk[list.length][3]))));
+          list.push(e);
+        }
+        decks.set(mech.id, list);
+      }
+      const hide = tfOf(mech) !== 0 || mech.getProperty("gundam:down") === true, yaw = yawOf(mech);
+      list.forEach((e, i) => {
+        const d = m.dk[i], at = hide ? { x: mech.location.x, y: mech.location.y - 40, z: mech.location.z } : place(mech.location, yaw, [d[0], d[1] - 0.5, d[2]]);
+        if (len(sub(e.location, at)) > 0.01) e.teleport(at);
+      });
+    }
+  }
+  if (++deckTick % 100) return; // 가끔: 주인 없는 받침 치우기
+  for (const [k, list] of decks) if (!live.has(k)) { list.forEach((e) => e.isValid && e.remove()); decks.delete(k); }
+  for (const id of dims) for (const e of world.getDimension(id).getEntities({ type: "gundam:deck" })) { const p = e.getDynamicProperty("p"); if (!p || !world.getEntity(String(p))) e.remove(); }
+}
+
 system.runInterval(() => {
+  runDecks();
   for (const player of world.getPlayers()) {
     const mech = mechOf(player), known = player.getDynamicProperty("mech");
     if (warping(player)) continue;
@@ -1040,6 +1077,8 @@ world.afterEvents.entityDie.subscribe(({ deadEntity: e }) => {
 // 기체가 부서지면 보관하던 핫바를 돌려준다
 world.beforeEvents.entityRemove.subscribe(({ removedEntity: e }) => {
   if (!MECHS[e.typeId.replace("gundam:", "")]) return;
+  const ds = decks.get(e.id);
+  if (ds) { decks.delete(e.id); system.run(() => ds.forEach((x) => x.isValid && x.remove())); }
   const box = e.getComponent("minecraft:inventory")?.container, dim = e.dimension, at = { ...e.location }, items = [];
   if (box && e.getDynamicProperty("owner") && (e.getComponent("minecraft:health")?.currentValue ?? 1) <= 0) for (let i = 0; i < box.size; i++) { const it = box.getItem(i); if (it) items.push(it); }
   if (items.length) system.run(() => items.forEach((it) => dim.spawnItem(it, at)));

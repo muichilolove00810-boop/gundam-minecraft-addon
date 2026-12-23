@@ -6,7 +6,7 @@
 
 ## 설치
 **가장 쉬운 방법 (모드 하나):** Fabric Loader 0.20.1 이상 (26.3) + Fabric API 를 깔고, `완성본/자바/gundam-java-1.4.0.jar` 하나만 `mods` 폴더에 넣습니다. 데이터팩·리소스팩·장갑 블록·탭이 모두 jar 안에 들어 있어 아래 1~3 단계가 필요 없습니다 (데이터팩 폴더 방식과 같이 쓰지 마세요).
-베드락은 `완성본/베드락/gundam-bedrock-0.16.0.mcaddon`, Create 애드온(NeoForge 1.21.1)은 `완성본/create 애드온/` (설명: `완성본/설치법.txt`). 결과물은 빌드 스크립트로 만들어지며 GitHub Release 에 올립니다.
+베드락은 `완성본/베드락/gundam-bedrock-0.16.1.mcaddon`, Create 애드온(NeoForge 1.21.1)은 `완성본/create 애드온/` (설명: `완성본/설치법.txt`). 결과물은 빌드 스크립트로 만들어지며 GitHub Release 에 올립니다.
 
 모드 없이 쓰려면:
 1. `nu_gundam_resourcepack` 폴더 → `%APPDATA%\.minecraft\resourcepacks\` 에 복사 → 게임 설정 > 리소스 팩에서 켜기

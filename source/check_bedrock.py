@@ -22,7 +22,7 @@ for f in glob.glob(R+'/entity/*.json'):
         if g not in geo: bad.append(f'{i} 지오메트리 없음 {g}')
     for t in d['textures'].values():
         if not os.path.exists(f'{R}/{t}.png'): bad.append(f'{i} 텍스처 없음 {t}')
-    names = {k if isinstance(k, str) else next(iter(k)) for k in d['scripts']['animate']}
+    names = {k if isinstance(k, str) else next(iter(k)) for k in d.get('scripts', {}).get('animate', [])}
     for k in names:
         if k not in A: bad.append(f'{i} 애니메이션 별명 없음 {k}')
     for k, v in A.items():
