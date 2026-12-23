@@ -54,21 +54,23 @@ for c, u in CMB.items():
         'particle minecraft:flame ~ ~-4 ~ 0.6 0.6 0.6 0.04 6 force', 'particle minecraft:cloud ~ ~-6 ~ 0.6 0.4 0.6 0.02 3 force'])+'\n')
     pos = lambda: ['kill @e[type=marker,tag=ms_cpos]', 'summon marker ~ ~ ~ {Tags:[ms_cpos]}', 'execute rotated as @s run tp @e[type=marker,tag=ms_cpos] ~ ~ ~ ~ 0', 'tag @a remove ms_cp', 'execute on passengers if entity @s[type=player] run tag @s add ms_cp']
     mount = lambda k: [f'execute as @e[type=item_display,tag={k}_root,sort=nearest,limit=1] at @s run function ms:combo/mount_{k}']
-    w(f'{P}/join.mcfunction', '\n'.join(pos()+[f'execute as @e[type=item_display,tag=ms_cm_{c},tag={cl[x]}_root] {CD(x)} at @s run function {cl[x]}:mech/remove' for x in mem[1:]]+[f'function {cl[lead]}:mech/remove',
+    w(f'{P}/join.mcfunction', '\n'.join(pos()+[f'execute as @e[type=item_display,tag=ms_cm_{c},tag={cl[x]}_root] {CD(x)} at @s run function {cl[x]}:mech/remove' for x in mem[1:]]+['data modify storage ms:cp p set from entity @s item.components."minecraft:custom_data"', f'function {cl[lead]}:mech/remove',      # 도색은 앞장선 기체 것을 합체 기체가 이어받는다
         f'execute as @e[type=marker,tag=ms_cpos,limit=1] at @s run function ms:combo/{c}/join2'])+'\n')
-    w(f'{P}/join2.mcfunction', '\n'.join([f'execute positioned ~ ~-{SEAT[cl[lead]]} ~ run function {cc}:m/{c}/spawn']+mount(cc)+['particle minecraft:flash{color:[1.0,0.95,0.7,1.0]} ~ ~ ~ 0 0 0 0 2 force', 'particle minecraft:firework ~ ~ ~ 6 8 6 0.3 120 force',
+    w(f'{P}/join2.mcfunction', '\n'.join([f'execute positioned ~ ~-{SEAT[cl[lead]]} ~ run function {cc}:m/{c}/spawn', f'execute as @e[type=item_display,tag={cc}_root,sort=nearest,limit=1] run function ms:combo/paint_{cc}']+mount(cc)+['particle minecraft:flash{color:[1.0,0.95,0.7,1.0]} ~ ~ ~ 0 0 0 0 2 force', 'particle minecraft:firework ~ ~ ~ 6 8 6 0.3 120 force',
         'particle minecraft:white_smoke ~ ~-10 ~ 6 3 6 0.15 120 force', 'playsound nu:boot player @a ~ ~ ~ 3 1', 'tag @a remove ms_cp', 'kill @s'])+'\n')
     w(f'{P}/split.mcfunction', '\n'.join(['execute if entity @s[tag=ms_busy] run return 0', 'tag @s add ms_busy', 'tag @s add ms_lead', f'tag @s add ms_sp_{c}', 'scoreboard players set @s ms_ct 24',
         'tellraw @a[distance=..96] ' + J([{'text': '[합체] ', 'color': 'aqua'}, {'text': u['combo']['name'], 'color': 'gold'}, {'text': ' 분리!', 'color': 'white'}]), 'playsound nu:undock player @a ~ ~ ~ 3 0.7'])+'\n')
     w(f'{P}/split_tick.mcfunction', '\n'.join(['scoreboard players remove @s ms_ct 1', 'particle minecraft:electric_spark ~ ~-8 ~ 5 7 5 0.8 25 force',
         f'execute if score @s ms_ct matches ..0 run function ms:combo/{c}/split_go'])+'\n')
     nm = len(mem)-1; ang = [(-150+300*i/max(nm-1, 1)) if nm > 1 else 180 for i in range(nm)]
-    w(f'{P}/split_go.mcfunction', '\n'.join(pos()+[f'function {cc}:mech/remove', f'execute as @e[type=marker,tag=ms_cpos,limit=1] at @s run function ms:combo/{c}/split2'])+'\n')
-    w(f'{P}/split2.mcfunction', '\n'.join([f'execute positioned ~ ~-{SEAT[cc]} ~ run function {cl[lead]}:m/{lead}/spawn']+mount(cl[lead])+sum(([f'execute positioned ~ ~-{SEAT[cc]} ~ rotated ~{a:.0f} 0 positioned ^ ^ ^4 run function {cl[x]}:m/{x}/spawn',
+    w(f'{P}/split_go.mcfunction', '\n'.join(pos()+['data modify storage ms:cp p set from entity @s item.components."minecraft:custom_data"', f'function {cc}:mech/remove', f'execute as @e[type=marker,tag=ms_cpos,limit=1] at @s run function ms:combo/{c}/split2'])+'\n')
+    w(f'{P}/split2.mcfunction', '\n'.join([f'execute positioned ~ ~-{SEAT[cc]} ~ run function {cl[lead]}:m/{lead}/spawn', f'execute as @e[type=item_display,tag={cl[lead]}_root,sort=nearest,limit=1] run function ms:combo/paint_{cl[lead]}']+mount(cl[lead])+sum(([f'execute positioned ~ ~-{SEAT[cc]} ~ rotated ~{a:.0f} 0 positioned ^ ^ ^4 run function {cl[x]}:m/{x}/spawn',
         f'execute positioned ~ ~-{SEAT[cc]} ~ rotated ~{a:.0f} 0 positioned ^ ^ ^4 as @e[type=item_display,tag={cl[x]}_root,sort=nearest,limit=1] run function ms:combo/launch'] for x, a in zip(mem[1:], ang)), [])+[
         'particle minecraft:flash{color:[0.8,0.95,1.0,1.0]} ~ ~ ~ 0 0 0 0 2 force', 'particle minecraft:white_smoke ~ ~-10 ~ 6 3 6 0.2 120 force', 'playsound nu:explosion player @a ~ ~ ~ 2 1.6', 'tag @a remove ms_cp', 'kill @s'])+'\n')
 w('ms/function/combo/launch.mcfunction', 'tag @s add ms_out\nscoreboard players set @s ms_ct 18\n')
 for k in CL:
+    w(f'ms/function/combo/paint_{k}.mcfunction', 'execute unless data storage ms:cp p.pc run return 0\ndata modify entity @s item.components."minecraft:custom_data".pc set from storage ms:cp p.pc\ndata modify entity @s item.components."minecraft:custom_data".ps set from storage ms:cp p.ps\n'
+      f'function {k}:paint/apply with entity @s item.components."minecraft:custom_data"\n')
     w(f'ms/function/combo/mount_{k}.mcfunction', f'scoreboard players operation #id {k}_id = @s {k}_id\ntag @a[tag=ms_cp] add {k}_try\nfunction {k}:pilot/mount\ntag @a remove {k}_try\n')
 w('ms/function/list.mcfunction', '\n'.join(L)+'\n')
 w('ms/function/remove.mcfunction', 'tag @e[type=item_display,tag=ms_pick] remove ms_pick\ntag @e[type=item_display,tag=ms_any,sort=nearest,limit=1] add ms_pick\n'+'\n'.join(f'execute as @e[type=item_display,tag=ms_pick,tag={c}_root] at @s run function {c}:mech/remove' for c in have)+'\n')

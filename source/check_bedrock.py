@@ -13,7 +13,7 @@ for f in glob.glob(R+'/models/entity/*.json'):
                     if min(x, x+w) < 0 or min(y, y+h) < 0 or max(x, x+w) > tw or max(y, y+h) > th: bad.append(f'{i} {b["name"]} 텍스처 밖 좌표')
 an = {k: v for f in glob.glob(R+'/animations/*.json') for k, v in J(f)['animations'].items()}; ac = {k: v for f in glob.glob(R+'/animation_controllers/*.json') for k, v in J(f)['animation_controllers'].items()}; rc = {k: v for f in glob.glob(R+'/render_controllers/*.json') for k, v in J(f)['render_controllers'].items()}; it = J(R+'/textures/item_texture.json')['texture_data']
 props = {}
-for f in glob.glob(B+'/entities/*.json'): d = J(f)['minecraft:entity']['description']; props[d['identifier']] = d.get('properties', {}); (len(d.get('properties', {})) > 32) and bad.append(d['identifier']+' 속성이 32개 넘음')
+for f in glob.glob(B+'/entities/*.json'): d = J(f)['minecraft:entity']['description']; props[d['identifier']] = d.get('properties', {}); (len(d.get('properties', {})) > 32) and bad.append(d['identifier']+' 속성이 32개 넘음'); ('properties' in d and not d['properties']) and bad.append(d['identifier']+' 빈 properties (1.26 오류)')
 USE = lambda s: set(re.findall(r"q\.property\('([\w:]+)'\)", s)); n = 0
 for f in glob.glob(R+'/entity/*.json'):
     d = J(f)['minecraft:client_entity']['description']; i = d['identifier']; n += 1; A = d.get('animations', {}); txt = json.dumps(d)
@@ -79,7 +79,7 @@ rec = {}; van = f'{H}/bedrock_items.json'; van = set(J(van)) if os.path.exists(v
 blk = {J(f)['minecraft:block']['description']['identifier'] for f in glob.glob(B+'/blocks/*.json')}; cus = {J(f)['minecraft:item']['description']['identifier'] for f in glob.glob(B+'/items/*.json')}      # 우리 아이템(제작 재료)
 td = J(R+'/textures/terrain_texture.json')['texture_data']; lng = open(R+'/texts/ko_KR.lang', encoding='utf8').read(); nb = 0      # 건다리움 블록
 for f in glob.glob(B+'/blocks/*.json'):
-    d = J(f)['minecraft:block']; i = d['description']['identifier']; t = d['components']['minecraft:material_instances']['*']['texture']
+    d = J(f)['minecraft:block']; i = d['description']['identifier']; ('minecraft:geometry' in d['components']) or bad.append(i+' geometry 없음 (1.26 에서 블록이 안 불러와짐)'); t = d['components']['minecraft:material_instances']['*']['texture']
     if t not in td or not os.path.exists(R+'/'+td[t]['textures']+'.png'): bad.append(f'블록 텍스처 없음 {i}')
     if f'tile.{i}.name=' not in lng: bad.append(f'블록 이름 없음 {i}')
 for f in glob.glob(B+'/recipes/*.json'):

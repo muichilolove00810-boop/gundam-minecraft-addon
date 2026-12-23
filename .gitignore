@@ -10,3 +10,9 @@ __pycache__/
 *.pyc
 *.log
 gundarium_mod/gen/
+완성본/
+create_addon/build/
+create_addon/run/
+create_addon/.gradle/
+create_addon/src/generated/
+create_addon/.vscode/

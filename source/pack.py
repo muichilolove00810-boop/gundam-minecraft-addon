@@ -8,6 +8,7 @@ ms = []      # 공용 엔진 기체: 등급별 파트 범위 (ms_engine.py 가 �
 sys.path.insert(0, HERE); import classes as CLX
 for c in CLX.order(f'{HERE}/meta_orig'):
     h = json.load(open(f'{HERE}/meta_orig/_hide_{c}.json')) if os.path.exists(f'{HERE}/meta_orig/_hide_{c}.json') else []; assert len(h) <= N; ms += h+[[0, 0, 0]]*(N-len(h))
+ms += tb; assert len(ms) <= 511      # ν건담·사자비도 공용 표식(색 아래 3비트) 방식: 코드 = 등급 수*30 + 기체*30 + 부품 (datapack.py NUCODE)
 s = open(sd+'/item.vsh').read(); assert '/*NU_TABLE*/' in s
 open(sd+'/item.vsh', 'w', newline='\n').write(s.replace('/*NU_TABLE*/', f'const int NU_MECHS = {len(metas)};\nconst vec3 NU_BOX[{len(tb)}] = vec3[{len(tb)}](' + ', '.join('vec3(%.1f, %.1f, %.1f)' % tuple(t) for t in tb)+f');\nconst int MS_PARTS = {len(ms)};\nconst vec3 MS_BOX[{len(ms)}] = vec3[{len(ms)}](' + ', '.join('vec3(%.1f, %.1f, %.1f)' % tuple(t) for t in ms)+');'))
 json.dump({'pack': {'description': '탑승형 거대 기체 모델(외부 팩 포함), 무광 금속 텍스처, 조종석, 효과음', 'min_format': [97, 0], 'max_format': 999},

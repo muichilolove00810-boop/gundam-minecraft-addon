@@ -53,7 +53,7 @@ w('nu/tags/entity_type/shots.json', opt(['#minecraft:impact_projectiles']+mc('fi
 for n, k in dict(f='forward', b='backward', l='left', r='right', j='jump', s='sprint').items():
     w(f'nu/predicate/{n}.json', {'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:type_specific/player': {'input': {k: True}}}})
 
-OBJ = 'c5 jt jn hm amb id f b l r j s a ls lt us sw ft wpn c1 c2 c3 c4 life tmp hud ln hs lg gd sp hc tc rk cb cr cl ch pa ap dm bd lm hp hx hr'.split()
+OBJ = 'c5 jt jn hm amb id f b l r j s a ls lt us sw ft wpn c1 c2 c3 c4 life tmp hud ln hs lg gd sp hc tc rk cb cr cl ch pa ap dm bd lm hp hx hr pc0 pc1 pc2 pps'.split()
 fn('load', '\n'.join(f'scoreboard objectives add nu_{o} dummy' for o in OBJ)+'''
 
 scoreboard players add #next nu_id 0
@@ -89,7 +89,9 @@ scoreboard players set @s nu_hc 1
 rotate @s ~ 0
 execute on passengers run rotate @s ~ 0
 tag @s remove nu_new
-execute at @s run function nu:mech/seat''')
+execute at @s run function nu:mech/seat
+function nu:paint/grey0
+function nu:paint/apply''')
 fn('mech/seat', f'''execute positioned ~ ~-{SEAT} ~ run summon interaction ~ ~ ~ {{Tags:[nu,nu_seat,nu_newseat],width:7f,height:9f,response:1b}}
 scoreboard players operation @e[type=interaction,tag=nu_newseat] nu_id = @s nu_id
 tag @e[type=interaction,tag=nu_newseat] remove nu_newseat''')
@@ -111,11 +113,86 @@ def weapon_item(k, model, name, color):
     d = stats.damage(dict(id=M.MECH, h=22), dict(stats.NU, **(stats.SZ if M.MECH == 'sazabi' else {}))[k])
     return 'minecraft:warped_fungus_on_a_stick[custom_data={nu_w:1b,nu:"%s"},item_model="nu:%s",custom_name={"text":"%s","color":"%s","italic":false},lore=[{"text":"우클릭: 공격","color":"gray","italic":false},{"text":"대미지 %d","color":"red","italic":false}],max_stack_size=1,unbreakable={},enchantments={"minecraft:vanishing_curse":1},enchantment_glint_override=false,tooltip_display={hidden_components:["minecraft:unbreakable","minecraft:enchantments"]}]' % (k, model, name, color, d)
 def shield_item(scr): return 'minecraft:paper[custom_data={nu_w:1b,nu:"shield"},item_model="nu:shield",equippable={slot:"offhand",camera_overlay:"nu:misc/display",equip_sound:"minecraft:intentionally_empty",swappable:false},custom_model_data={strings:["%s"]},custom_name={"text":"@SHIELD@","color":"white","italic":false},lore=[{"text":"날아오는 공격을 자동으로 막음","color":"gray","italic":false},{"text":"F: 방패 들어올리기","color":"gray","italic":false}],max_stack_size=1,enchantments={"minecraft:vanishing_curse":1},enchantment_glint_override=false,tooltip_display={hidden_components:["minecraft:enchantments"]}]' % scr
+# ---------- 도색 (공용 엔진 ms_engine.py 와 같은 쓰임새). 상태는 점수: pc0~2 = 부위 색, pps = 고른 부위 ----------
+import classes as CLX
+PI = meta.get('_paint') or {'slots': [], 'orig': [], 'neu': 230}; NUBASE = 30*len(CLX.order(os.path.dirname(os.path.abspath(__file__))+'/meta_orig'))+M.MECHS.index(M.MECH)*30      # 셰이더 표: 공용 등급들 다음 (pack.py)
+assert NUBASE+30 <= 511
+GREY = [0xC3C6CB, 0x8C9299, 0xA9AEB5]; ORIG = (PI['orig']+GREY)[:3] if PI['orig'] else GREY; PSLOT = ['주 색', '보조 색', '포인트 색']
+PDYE = [('white', '하얀색', 0xF0F0EE), ('light_gray', '회백색', 0xA8ACB2), ('gray', '회색', 0x5E636B), ('black', '검은색', 0x26282E), ('brown', '갈색', 0x7A5230), ('red', '빨간색', 0xC22F35), ('orange', '주황색', 0xE8792A), ('yellow', '노란색', 0xE9B52C),
+        ('lime', '연두색', 0x7BC83A), ('green', '초록색', 0x4E6A34), ('cyan', '청록색', 0x1E969A), ('light_blue', '하늘색', 0x5AB4E6), ('blue', '파란색', 0x2B4C9B), ('purple', '보라색', 0x6E3FA6), ('magenta', '자홍색', 0xC850B4), ('pink', '분홍색', 0xE38FB0)]
+def pcode(i): code = NUBASE+i; return ((code & 7) << 16 | (code >> 3 & 7) << 8 | code >> 6)-0x070707
+setpc = lambda L: '\n'.join(f'scoreboard players set @s nu_pc{i} {c}' for i, c in enumerate(L))
+w('nu/tags/item/paint.json', {'values': [f'minecraft:{k}_dye' for k, _, _ in PDYE]+['minecraft:glow_ink_sac', 'minecraft:clay_ball']})
+fn('paint/v', '\n'.join(f'''scoreboard players operation #x nu_tmp = #{ch} nu_tmp
+scoreboard players operation #x nu_tmp *= #m nu_tmp
+scoreboard players operation #x nu_tmp /= #1000 nu_tmp
+scoreboard players operation #x nu_tmp < #255 nu_tmp
+scoreboard players operation #x nu_tmp /= #8 nu_tmp
+scoreboard players operation #x nu_tmp *= #8 nu_tmp
+scoreboard players add #x nu_tmp 7
+scoreboard players operation #v{ch} nu_tmp = #x nu_tmp''' for ch in 'rgb')+'''
+scoreboard players operation #v nu_tmp = #vr nu_tmp
+scoreboard players operation #v nu_tmp *= #65536 nu_tmp
+scoreboard players operation #vg nu_tmp *= #256 nu_tmp
+scoreboard players operation #v nu_tmp += #vg nu_tmp
+scoreboard players operation #v nu_tmp += #vb nu_tmp''')
+fn('paint/calc', f'execute unless score @s nu_pc0 matches -2147483648.. run function nu:paint/orig0\n'+'\n'.join(f'scoreboard players set #{n} nu_tmp {n}' for n in (65536, 256, 1000, 255, 8))+f'\nscoreboard players set #m nu_tmp {round(255/PI["neu"]*1000)}\n'+'\n'.join(f'''scoreboard players operation #r nu_tmp = @s nu_pc{s}
+scoreboard players operation #r nu_tmp /= #65536 nu_tmp
+scoreboard players operation #g nu_tmp = @s nu_pc{s}
+scoreboard players operation #g nu_tmp /= #256 nu_tmp
+scoreboard players operation #g nu_tmp %= #256 nu_tmp
+scoreboard players operation #b nu_tmp = @s nu_pc{s}
+scoreboard players operation #b nu_tmp %= #256 nu_tmp
+function nu:paint/v
+execute store result storage nu:pt v.a{s} int 1 run scoreboard players get #v nu_tmp''' for s in range(3)))
+fn('paint/apply', 'function nu:paint/calc\nfunction nu:paint/set with storage nu:pt v')      # 표식 없는 칠 (소환, 내릴 때)
+fn('paint/set', '$execute on passengers if entity @s[tag=nu_part] run data merge entity @s {brightness:{sky:15,block:3},item:{components:{"minecraft:custom_model_data":{colors:[16777215,$(a0),$(a1),$(a2)]}}}}')
+fn('paint/mark', 'function nu:paint/apply\n'+'\n'.join(f'execute on passengers if entity @s[tag=nu_p_{p}] run function nu:paint/mk {{l:2,b:{pcode(i)}}}' for i, p in enumerate(M.ORDER)))      # 조종 중: 칠 + 조종석 시점 표식
+fn('paint/mk', '''$data merge entity @s {brightness:{sky:15,block:$(l)}}
+data modify storage nu:pt c set from entity @s item.components."minecraft:custom_model_data".colors
+data modify storage nu:pt o set value []
+$scoreboard players set #pb nu_tmp $(b)
+function nu:paint/mk_l
+data modify entity @s item.components."minecraft:custom_model_data".colors set from storage nu:pt o''')
+fn('paint/mk_l', '''execute unless data storage nu:pt c[0] run return 0
+execute store result score #pv nu_tmp run data get storage nu:pt c[0]
+scoreboard players operation #pv nu_tmp += #pb nu_tmp
+data modify storage nu:pt o append value 0
+execute store result storage nu:pt o[-1] int 1 run scoreboard players get #pv nu_tmp
+data remove storage nu:pt c[0]
+function nu:paint/mk_l''')
+fn('paint/orig0', setpc(ORIG)); fn('paint/grey0', setpc(GREY)+'\nscoreboard players set @s nu_pps 0')
+fn('paint/try', '''execute as @e[type=item_display,tag=nu_root] if score @s nu_id = #id nu_id at @s run function nu:paint/use
+tag @a remove nu_try''')
+SAY = lambda s: '\n'.join(f'execute if score #ps nu_tmp matches {i} run title @a[tag=nu_try] actionbar [{{"text":"도색 부위: ","color":"gray"}},{{"text":"{n} ({i+1}/3)","color":"white"}}{s}]' for i, n in enumerate(PSLOT))
+fn('paint/use', '''scoreboard players operation #ps nu_tmp = @s nu_pps
+scoreboard players set #pk nu_tmp 0
+execute as @a[tag=nu_try] if predicate {type:"minecraft:entity_properties",entity:"this",predicate:{flags:{is_sneaking:true}}} run scoreboard players set #pk nu_tmp 1
+execute if score #pk nu_tmp matches 1 run return run function nu:paint/next
+execute if items entity @a[tag=nu_try,limit=1] weapon.mainhand minecraft:glow_ink_sac run return run function nu:paint/orig
+execute if items entity @a[tag=nu_try,limit=1] weapon.mainhand minecraft:clay_ball run return run function nu:paint/grey
+'''+'\n'.join(f'execute if items entity @a[tag=nu_try,limit=1] weapon.mainhand minecraft:{k}_dye run return run function nu:paint/dye {{c:{c},n:"{n}"}}' for k, n, c in PDYE))
+fn('paint/next', '''scoreboard players add #ps nu_tmp 1
+execute if score #ps nu_tmp matches 3.. run scoreboard players set #ps nu_tmp 0
+scoreboard players operation @s nu_pps = #ps nu_tmp
+playsound minecraft:ui.button.click player @a[tag=nu_try] ~ ~ ~ 0.6 1.4
+'''+SAY(',{"text":"  (웅크리고 우클릭: 다음 부위)","color":"dark_gray"}'))
+PDONE = lambda say: f'''execute as @a[tag=nu_try,gamemode=!creative] run item modify entity @s weapon.mainhand {{type:"minecraft:set_count",count:-1,add:true}}
+playsound minecraft:item.dye.use player @a ~ ~ ~ 2 0.9
+playsound minecraft:block.lava.extinguish player @a ~ ~ ~ 0.6 1.6
+particle minecraft:cloud ~ ~-11 ~ 3 6 3 0.02 30 force
+title @a[tag=nu_try] actionbar {say}
+function nu:paint/apply'''
+fn('paint/dye', '''$scoreboard players set #pcv nu_tmp $(c)
+'''+'\n'.join(f'execute if score #ps nu_tmp matches {i} run scoreboard players operation @s nu_pc{i} = #pcv nu_tmp' for i in range(3))+'\n'+PDONE('[{"text":"도색: ","color":"gray"},{"text":"$(n)","color":"white"}]'))
+fn('paint/orig', 'function nu:paint/orig0\n'+PDONE('{"text":"원작 도색으로 되돌렸습니다","color":"gold"}'))
+fn('paint/grey', setpc(GREY)+'\n'+PDONE('{"text":"도색을 벗겨 회색으로","color":"gray"}'))
 HAS = lambda slot, k: 'items entity @s %s *[custom_data~{nu:"%s"}]' % (slot, k)
 fn('pilot/board', '''scoreboard players operation #id nu_id = @s nu_id
 tag @a remove nu_try
 execute on target run tag @s add nu_try
 data remove entity @s interaction
+execute as @a[tag=nu_try] if items entity @s weapon.mainhand #nu:paint run return run function nu:paint/try
 execute if entity @a[tag=nu_try,@FREE@] as @e[type=item_display,tag=nu_root] if score @s nu_id = #id nu_id at @s run function nu:pilot/lift_call
 tag @a remove nu_try''')
 fn('pilot/mount', '''scoreboard players set #occ nu_tmp 0
@@ -125,7 +202,7 @@ ride @a[tag=nu_try,limit=1] mount @s
 execute on passengers if entity @s[type=player,tag=nu_try] run scoreboard players set #occ nu_tmp 1
 execute if score #occ nu_tmp matches 0 run return fail
 execute as @e[type=interaction,tag=nu_seat] if score @s nu_id = #id nu_id run kill @s
-'''+'\n'.join('execute on passengers if entity @s[tag=nu_p_%s] run data modify entity @s item.components."minecraft:custom_model_data" set value {colors:[%d]}' % (p, M.tint(i)) for i, p in enumerate(M.ORDER))+'''
+function nu:paint/mark
 scoreboard players set @s nu_us -1
 scoreboard players set @s nu_cr 14
 execute as @a[tag=nu_try,limit=1] at @s run function nu:pilot/setup''')
@@ -188,11 +265,11 @@ board.install(globals(), False)
 K_ = SEAT/22.3; damage.install(globals(), 'dmg'); damage.unit(globals(), 'dmg', M.MECH, set(meta), M.world(full()), lambda p: f'nu:{p.lower()}', set())
 hp.install(globals(), f'scoreboard players set @s nu_hx {stats.hp(dict(id=M.MECH, h=22))*10}')
 fn('pilot/eject', board.EJECT(False, SEAT)+'''execute rotated ~ 0 positioned ^ ^ ^9 positioned over motion_blocking_no_leaves run tp @a[tag=nu_leaving] ~ ~ ~ ~180 0
-execute on passengers if entity @s[tag=nu_part] run data remove entity @s item.components."minecraft:custom_model_data"
+function nu:paint/apply
 scoreboard players set @s nu_cr 16
 scoreboard players set @s nu_us -1
 function nu:mech/seat''')
-fn('pilot/eject_lift', '''execute on passengers if entity @s[tag=nu_part] run data remove entity @s item.components."minecraft:custom_model_data"
+fn('pilot/eject_lift', '''function nu:paint/apply
 scoreboard players set @s nu_cr 16
 scoreboard players set @s nu_us -1
 function nu:mech/seat

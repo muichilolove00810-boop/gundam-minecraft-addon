@@ -12,6 +12,14 @@ ALIAS = M.CFG['alias']
 GLOW = {'sensor': 15, 'beam': 15, 'beam_y': 15, 'labels': 14, 'flame': 15, 'white_hot': 15, 'fire': 15}; FLAT = ('sensor', 'beam', 'beam_y', 'labels', 'flame', 'white_hot', 'fire')
 def ppm(part): return 420 if part.startswith('ck_') else {'head': 120, 'rifle': 72, 'bazooka': 60, 'saber': 80, 'torso': 72, 'shield': 52}.get(part, 56)
 
+# ---------- 도색: 많이 쓰인 장갑 색 3가지는 무채색(NEU)으로 굽고 틴트(1~3번)로 칠한다. 뼈대·관절·빛나는 색은 그대로 ----------
+NEU = 230; NOPAINT = set(FLAT) | {'frame', 'dark', 'silver', 'black', 'console', 'console2', 'hose', 'labels', 'maroon'}
+def _slots():
+    from collections import Counter
+    c = Counter(col for part in M.ORDER if part in M.PRIMS for col, _ in M.PRIMS[part] if col not in NOPAINT and not col[:1].isupper())
+    return [k for k, _ in c.most_common(3)]
+SLOTS = _slots()
+def ptint(col): h = T.PAL[col]; return min(255, int(int(h[0:2], 16)*255/NEU)) << 16 | min(255, int(int(h[2:4], 16)*255/NEU)) << 8 | min(255, int(int(h[4:6], 16)*255/NEU)) | 0x070707
 # ---------- 재질 ----------
 NM = 512; rng0 = np.random.default_rng(93)
 def smooth(sx, sy):
@@ -58,7 +66,7 @@ def paint(col, W, H, poly, sh, part):
                 for k in range(3): v[y+4*k:y+4*k+2, x:x+15] *= .62
     e1, e2 = (1.075, .93) if lum > .6 else (1.28, .9) if lum > .25 else (1.5, .95)
     if min(W, H) > 5: v[(d < 1.3)] *= e1; v[(d >= 1.3) & (d < 2.6)] *= e2
-    img = base*v[..., None]; wear = ((d < 2.4) & (CHIP[g] > 1.55)) | (SCR[g] & (min(W, H) > 12)); k = wear[..., None]*(.28 if lum > .6 else .42)
+    img = (np.full(3, float(NEU)) if col in SLOTS else base)*v[..., None]; wear = ((d < 2.4) & (CHIP[g] > 1.55)) | (SCR[g] & (min(W, H) > 12)); k = wear[..., None]*(.28 if lum > .6 else .42)
     img = img*(1-k)+np.array([158, 162, 168.])*k
     if big and col == 'white' and W > 40 and H > 30 and rng.random() < .5:      # 작은 주의 마킹
         x, y = int(rng.uniform(.15, .6)*W), int(rng.uniform(.2, .75)*H); c = np.array([176, 52, 58.]) if rng.random() < .5 else np.array([96, 100, 108.])
@@ -137,12 +145,13 @@ def euler(R):       # R = Rz*Ry*Rx
 rd = lambda a, k=4: [round(float(x), k)+0. for x in a]
 def element(c, R, w, h, uv, tex, glow, tint=True):
     f = {'uv': rd(uv), 'texture': '#'+tex}
-    if tint: f['tintindex'] = 0
+    if tint is not False: f['tintindex'] = 0 if tint is True else tint
     e = {'from': rd([c[0]-w/2, c[1]-h/2, c[2]]), 'to': rd([c[0]+w/2, c[1]+h/2, c[2]]), 'faces': {'south': f}}
     x, y, z = rd(euler(R), 3); e['rotation'] = {'origin': rd(c), 'x': x, 'y': y, 'z': z}
     if glow: e['light_emission'] = glow
     return e
 meta = {}; total = 0; GUI = M.CFG['gui']
+TINTS = [{'type': 'minecraft:custom_model_data', 'index': 0, 'default': 16777215}]+[{'type': 'minecraft:custom_model_data', 'index': i+1, 'default': ptint(c)} for i, c in enumerate(SLOTS)]      # 0: 표식, 1~3: 도색
 HIDE = {'scale': [0, 0, 0]}; CQ = 8.; CKD = {'translation': [-8.96, 8.32, 11.52], 'scale': [2, 2, 2]}      # 좌표 한계 때문에 절반 크기로 저장 후 2배 표시
 def save(part, els, extra=None):
     tx = sorted({f['texture'][1:] for e in els for f in e['faces'].values()})
@@ -154,7 +163,7 @@ for part in todo:
     els = []
     for key, c, R, w, h, gl in quads[part]:
         pg, x, y = cache[key]; F = np.eye(3) if ck else FLIP
-        els.append(element(F@(c-piv-mid)*q+8, F@R, w*q, h*q, np.array([x, y, x+key[1], y+key[2]])*16/PAGE, f'p{pg}', gl, not ck))
+        els.append(element(F@(c-piv-mid)*q+8, F@R, w*q, h*q, np.array([x, y, x+key[1], y+key[2]])*16/PAGE, f'p{pg}', gl, False if ck else (SLOTS.index(key[0])+1 if key[0] in SLOTS else 0)))
     for tex, c, R, w, h in M.PLANES.get(part, []): els.append(element(np.asarray(c)*q+8, R, w*q, h*q, [0, 0, 16, 16], tex, 15, False))
     extra = {}
     if ck:      # 손 위치 이동을 상쇄해 모델 중심을 카메라에 맞춘다
@@ -164,7 +173,7 @@ for part in todo:
         if part in GUI:
             s = min(4., 1.12*16/(np.ptp(allp, axis=0).max()*q)); extra['display'] = {'gui': {'rotation': GUI[part], 'scale': [round(s, 3)]*3}, **{k: HIDE for k in ('firstperson_righthand', 'firstperson_lefthand', 'thirdperson_righthand', 'thirdperson_lefthand')}}
     save(part, els, extra); total += len(els)
-    if not ck and part != 'shield': json.dump({'model': {'type': 'minecraft:model', 'model': f'{NS}:item/{part.lower()}', 'tints': [{'type': 'minecraft:custom_model_data', 'index': 0, 'default': 16777215}]}}, open(f'{A}/items/{part.lower()}.json', 'w'))
+    if not ck and part != 'shield': json.dump({'model': {'type': 'minecraft:model', 'model': f'{NS}:item/{part.lower()}', 'tints': TINTS}}, open(f'{A}/items/{part.lower()}.json', 'w'))
     print('MC', part, 'faces', len(els))
 for a, b in ALIAS.items(): meta[a] = meta[b]; shutil.copy(f'{A}/items/{b}.json', f'{A}/items/{a}.json')
 # 무기별 메인 스크린 모델
@@ -179,6 +188,6 @@ screen = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data',
 json.dump({'hand_animation_on_swap': False, 'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context', 'cases': [
     {'when': ['firstperson_lefthand', 'firstperson_righthand'], 'model': {'type': 'minecraft:composite', 'models': [m('ck_base'), screen, left, key('key.use', m('ck_r_p'), m('ck_r_n'))]}},
     {'when': ['thirdperson_lefthand', 'thirdperson_righthand'], 'model': {'type': 'minecraft:empty'}}],
-    'fallback': {'type': 'minecraft:model', 'model': NS+':item/shield', 'tints': [{'type': 'minecraft:custom_model_data', 'index': 0, 'default': 16777215}]}}}, open(f'{A}/items/shield.json', 'w'))
-meta['_hide'] = M.hide_table()
+    'fallback': {'type': 'minecraft:model', 'model': NS+':item/shield', 'tints': TINTS}}}, open(f'{A}/items/shield.json', 'w'))
+meta['_hide'] = M.hide_table(); meta['_paint'] = {'slots': SLOTS, 'orig': [int(T.PAL[c], 16) for c in SLOTS], 'neu': NEU}
 json.dump(meta, open(metaf, 'w')); print('MC', M.MECH, 'total faces', total, 'pages', len(pages), 'regions', len(jobs))

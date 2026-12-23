@@ -10,3 +10,5 @@ LIB=$(find "$APPDATA/.minecraft/libraries" -name '*.jar' \( -path '*gson*' -o -p
 T=gundarium_mod/build_test; mkdir -p $T; echo '{"schemaVersion":1,"id":"nu_test_keys","version":"1","environment":"client","entrypoints":{"client":["nutest.TestKeys"]}}' > $T/fabric.mod.json
 "$JDK25/bin/javac" --release 25 -encoding UTF-8 -proc:none -cp "$(cygpath -m "$J");$O;$(ls "$FAB"/fabric-loader*.jar "$FAB"/mods/*.jar | tr '\n' ';')$LIB" -d $T gundarium_mod/src_test/nutest/*.java; "$JDK25/bin/jar" --create --file source/test_keys.jar -C $T .; rm -rf $T
 rm -rf $O gundarium_mod/gundarium-blocks-1.2.0.jar; ls -la gundarium_mod
+# 배포용 자바 모드 하나 (블록 모드 + 데이터팩 + 리소스팩). 팩을 먼저 빌드해 둘 것 (build_ms.sh)
+python source/bundle_mod.py gundarium_mod/gundarium-blocks-1.3.0.jar nu_gundam_datapack nu_gundam_resourcepack "완성본/자바/gundam-java-1.4.0.jar" 1.4.0

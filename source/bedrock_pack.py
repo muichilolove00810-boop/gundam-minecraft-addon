@@ -1,7 +1,7 @@
 # 베드락 애드온 묶기: python bedrock_pack.py <중간 폴더> <출력 폴더(gundam_bp, gundam_rp 가 들어갈 곳)>    (모델은 bedrock_export.py 가 먼저 만든다)
 import json, os, sys, glob, shutil, uuid, zipfile, struct, zlib, stats, damage
 HERE = os.path.dirname(os.path.abspath(__file__)); tmp, out = sys.argv[1:3]; BP, RP = f'{out}/gundam_bp', f'{out}/gundam_rp'; NU = HERE+'/../nu_gundam_resourcepack/assets/nu'
-VER = [0, 15, 0]; ENG = [1, 21, 100]; API = '2.0.0'; FV = '1.21.100'; FAM = 'gundam_mech'
+VER = [0, 16, 0]; ENG = [1, 21, 100]; API = '2.0.0'; FV = '1.21.100'; FAM = 'gundam_mech'
 uid = lambda n: str(uuid.uuid5(uuid.UUID('6ba7b811-9dad-11d1-80b4-00c04fd430c8'), 'gundam-bedrock/'+n))      # 다시 만들어도 같은 팩으로 인식되게 고정
 def w(p, d):
     os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w', encoding='utf8', newline='\n').write(d if isinstance(d, str) else json.dumps(d, ensure_ascii=False, indent=1))
@@ -80,7 +80,7 @@ def visible(m, glow):      # 손상 단계(gundam:dmg)에 따라 떨어진 부�
     bl = set(m['bones']); V = [{'*': not glow}, {'*_glow': glow}]; sf = '_glow'*glow; gone = {p: k for k, q in enumerate(m['ls'], 2) for p in q}; away = m['dr']['p'] if 'dr' in m and not m['dr']['all'] else []
     if not glow: V += [{'d_'+p: ' && '.join([f"{P('dmg')} >= {k}"]+([f"{P('dmg')} < {gone[p]}"] if p in gone else [])+['!'+P('split')]*(p in away))} for k, q in enumerate(m['dc'], 1) for p in q]
     return V+[{p+sf: ' && '.join(([f"{P('dmg')} < {gone[p]}"] if p in gone else [])+['!'+P('split')]*(p in away))} for p in sorted(set(gone) | set(away)) if p+sf in bl]
-fx = lambda n, props, fam, col=(.1, .1), phys=None, extra=None: {'format_version': FV, 'minecraft:entity': {'description': {'identifier': n, 'is_spawnable': False, 'is_summonable': True, 'properties': props}, 'components': {'minecraft:type_family': {'family': [fam, 'gundam_fx', 'inanimate']}, 'minecraft:health': {'value': 1, 'max': 1}, 'minecraft:collision_box': {'width': col[0], 'height': col[1]}, 'minecraft:physics': phys or {'has_gravity': False, 'has_collision': False}, 'minecraft:pushable': {'is_pushable': False, 'is_pushable_by_piston': False}, 'minecraft:fire_immune': {}, 'minecraft:damage_sensor': {'triggers': [{'cause': 'all', 'deals_damage': 'no'}]}, **(extra or {})}}}
+fx = lambda n, props, fam, col=(.1, .1), phys=None, extra=None: {'format_version': FV, 'minecraft:entity': {'description': {'identifier': n, 'is_spawnable': False, 'is_summonable': True, **({'properties': props} if props else {})}, 'components': {'minecraft:type_family': {'family': [fam, 'gundam_fx', 'inanimate']}, 'minecraft:health': {'value': 1, 'max': 1}, 'minecraft:collision_box': {'width': col[0], 'height': col[1]}, 'minecraft:physics': phys or {'has_gravity': False, 'has_collision': False}, 'minecraft:pushable': {'is_pushable': False, 'is_pushable_by_piston': False}, 'minecraft:fire_immune': {}, 'minecraft:damage_sensor': {'triggers': [{'cause': 'all', 'deals_damage': 'no'}]}, **(extra or {})}}}
 for id, m in ms.items():
     K = m['K']; n = f'gundam:{id}'; an = lambda k: f'animation.gundam.{id}.{k}'; tf = m.get('tf'); cls = m['cls']
     ship = bool(m.get('ship')); sz = (12., 14.) if ship else (round(5*K, 1), round(20*K, 1)); ntd = bool(m.get('ntd')); away = 'dr' in m and not m['dr']['all']; m['bones'] = [b['name'] for b in json.load(open(f'{RP}/models/entity/{id}.geo.json', encoding='utf8'))['minecraft:geometry'][0]['bones']]
@@ -175,7 +175,7 @@ with zipfile.ZipFile(JAR) as z:
         i = b['id']; open(f'{RP}/textures/blocks/gundam/{i}.png', 'wb').write(z.read(f'assets/nu_blocks/textures/block/{i}.png')); TD['gundam_'+i] = {'textures': f'textures/blocks/gundam/{i}'}
         g = 'psycho' if b['light'] else 'vent' if i.endswith('_vent') else 'armor'; BG[g].append('gundam:'+i)
         w(f'{BP}/blocks/{i}.json', {'format_version': FV, 'minecraft:block': {'description': {'identifier': 'gundam:'+i, 'menu_category': {'category': 'construction'}}, 'components': {
-            'minecraft:material_instances': {'*': {'texture': 'gundam_'+i, 'render_method': 'opaque'}}, 'minecraft:destructible_by_mining': {'seconds_to_destroy': 2.5}, 'minecraft:destructible_by_explosion': {'explosion_resistance': 9},
+            'minecraft:geometry': 'minecraft:geometry.full_block', 'minecraft:material_instances': {'*': {'texture': 'gundam_'+i, 'render_method': 'opaque'}}, 'minecraft:destructible_by_mining': {'seconds_to_destroy': 2.5}, 'minecraft:destructible_by_explosion': {'explosion_resistance': 9},
             **({'minecraft:light_emission': min(15, b['light'])} if b['light'] else {}), 'tag:gundarium': {}}}})
         lang[f'tile.gundam:{i}.name'] = BK[f'block.nu_blocks.{i}']
         if i != 'nu_white_armor':      # 석재 절단기: 기본 블록 <-> 나머지 (두 번이면 어느 것이든)

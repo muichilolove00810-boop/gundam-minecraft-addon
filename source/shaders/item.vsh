@@ -45,16 +45,7 @@ void main() {
     nuHide = 0.0;
     vec4 nuColor = Color;
     ivec3 nuTint = ivec3(Color.rgb * 255.0 + 0.5);
-    int nuMech = 253 - nuTint.b;
-    if (nuMech >= 0 && nuMech < NU_MECHS && nuTint.r > 250 && nuTint.g > 249) {
-        int nuPart = (255 - nuTint.g) * 5 + 255 - nuTint.r;
-        vec3 nuBox = NU_BOX[nuMech * 30 + nuPart];
-        if (nuBox.x != 0.0) {
-            nuColor.rgb = vec3(1.0);
-            if (nuBox.x > 0.0 && length(Position.xz) < nuBox.x && Position.y > nuBox.y && Position.y < nuBox.z) nuHide = 1.0;
-            if (nuBox.x < 0.0 && length(Position) < -nuBox.x) nuHide = 1.0;      // held weapon: only right at the eye
-        }
-    }
+    // NU Gundam / Sazabi use the shared-engine marks below as well (codes after the shared-engine classes)
 
     // shared-engine units: the low 3 bits of each tint channel hold class*30+part (511 = unmarked); a piloted unit is lit
     // with sky 15 / block 2 (or 15 on glowing faces), which keeps ordinary tinted items out

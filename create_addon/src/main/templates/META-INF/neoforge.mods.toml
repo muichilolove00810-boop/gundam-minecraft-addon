@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+description='''
+건다리움 장갑 블록 52종과 기체 제작 재료(합금, 장갑판, 무버블 프레임, 핵융합로 Mk.I~V).
+Create 가 있으면 기계 제작법이 켜진다: 섞기(가열) -> 합금, 압착 -> 장갑판, 기계 제작대 -> 프레임·핵융합로, 분쇄 -> 장갑 블록을 합금으로.
+'''
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="create"
+    type="optional"
+    versionRange="[6.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
