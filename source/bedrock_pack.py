@@ -1,7 +1,7 @@
 # 베드락 애드온 묶기: python bedrock_pack.py <중간 폴더> <출력 폴더(gundam_bp, gundam_rp 가 들어갈 곳)>    (모델은 bedrock_export.py 가 먼저 만든다)
 import json, os, sys, glob, shutil, uuid, zipfile, struct, zlib, stats, damage
 HERE = os.path.dirname(os.path.abspath(__file__)); tmp, out = sys.argv[1:3]; BP, RP = f'{out}/gundam_bp', f'{out}/gundam_rp'; NU = HERE+'/../nu_gundam_resourcepack/assets/nu'
-VER = [0, 14, 0]; ENG = [1, 21, 100]; API = '2.0.0'; FV = '1.21.100'; FAM = 'gundam_mech'
+VER = [0, 15, 0]; ENG = [1, 21, 100]; API = '2.0.0'; FV = '1.21.100'; FAM = 'gundam_mech'
 uid = lambda n: str(uuid.uuid5(uuid.UUID('6ba7b811-9dad-11d1-80b4-00c04fd430c8'), 'gundam-bedrock/'+n))      # 다시 만들어도 같은 팩으로 인식되게 고정
 def w(p, d):
     os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w', encoding='utf8', newline='\n').write(d if isinstance(d, str) else json.dumps(d, ensure_ascii=False, indent=1))
