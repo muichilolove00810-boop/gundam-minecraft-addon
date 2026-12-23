@@ -9,3 +9,4 @@ blender/render/
 __pycache__/
 *.pyc
 *.log
+gundarium_mod/gen/

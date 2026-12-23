@@ -1,5 +1,5 @@
 // 탑승형 거대 기체 (베드락): 조종, 무장, 조종석/추적 카메라, HUD. bedrock_pack.py 가 MECHS 표를 채운다
-import { world, system, InputButton, ButtonState, EntityDamageCause, ItemStack, EquipmentSlot, BlockVolume, MolangVariableMap } from "@minecraft/server";
+import { world, system, InputButton, ButtonState, EntityDamageCause, ItemStack, EquipmentSlot, BlockVolume, MolangVariableMap, GameMode } from "@minecraft/server";
 import { KEYS, BLOCKS, SITES } from "./sites.js";
 
 /** @type {Record<string, any>} */
@@ -186,9 +186,33 @@ function runLifts() {
     } else l.e.teleport(at);
   }
 }
+// ---------- 도색: 기체는 회색으로 태어난다. 염료로 우클릭하면 그 색, 반딧불 먹물 주머니는 원작 색, 점토 덩이는 다시 회색 ----------
+const DYES = ["white", "light_gray", "gray", "black", "brown", "red", "orange", "yellow", "lime", "green", "cyan", "light_blue", "blue", "purple", "magenta", "pink"];
+const DYE_KO = ["하얀색", "회백색", "회색", "검은색", "갈색", "빨간색", "주황색", "노란색", "연두색", "초록색", "청록색", "하늘색", "파란색", "보라색", "자홍색", "분홍색"];
+/** gundam:paint 값 (0 회색, 1 원작, 2~17 염료) */
+function paintOf(typeId) {
+  if (typeId === "minecraft:clay_ball") return 0;
+  if (typeId === "minecraft:glow_ink_sac") return 1;
+  const i = DYES.findIndex((d) => typeId === `minecraft:${d}_dye`);
+  return i < 0 ? undefined : i + 2;
+}
+function paint(player, mech, v) {
+  if (!mech.isValid || !player.isValid) return;
+  mech.setProperty("gundam:paint", v);
+  if (player.getGameMode() !== GameMode.Creative) {
+    const inv = player.getComponent("minecraft:inventory")?.container, it = inv?.getItem(player.selectedSlotIndex);
+    if (it) { if (it.amount > 1) { it.amount -= 1; inv.setItem(player.selectedSlotIndex, it); } else inv.setItem(player.selectedSlotIndex, undefined); }
+  }
+  mech.dimension.playSound("dye.use", mech.location, { volume: 2, pitch: 0.9 });
+  mech.dimension.spawnParticle("minecraft:large_explosion", add(mech.location, { x: 0, y: 6, z: 0 }));
+  player.onScreenDisplay.setActionBar(v === 0 ? "도색을 벗겨 회색으로" : v === 1 ? "원작 도색으로 되돌렸습니다" : `도색: ${DYE_KO[v - 2]}`);
+}
 world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
   const { player, target } = ev;
-  if (!target.typeId.startsWith("gundam:") || !MECHS[idOf(target)] || player.isSneaking) return;
+  if (!target.typeId.startsWith("gundam:") || !MECHS[idOf(target)]) return;
+  const pv = ev.itemStack ? paintOf(ev.itemStack.typeId) : undefined;
+  if (pv !== undefined) { ev.cancel = true; system.run(() => paint(player, target, pv)); return; }
+  if (player.isSneaking) return;
   if (target.getComponent("minecraft:rideable")?.getRiders().length || tfOf(target) !== 0 || !grounded(target) || MECHS[idOf(target)].ship) return; // 공중이나 변신 상태에서는 바로 탄다
   ev.cancel = true;
   if (!busy(target)) system.run(() => { if (!startLift(player, target, true)) target.getComponent("minecraft:rideable")?.addRider(player); });

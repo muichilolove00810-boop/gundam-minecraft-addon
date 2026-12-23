@@ -76,7 +76,8 @@ snd = J(R+'/sounds/sound_definitions.json')['sound_definitions']
 for x in re.findall(r'sound\([^,]+(?:\.dimension)?, "(\w+)"', s):
     if 'gundam.'+x not in snd: bad.append('소리 없음 '+x)
 rec = {}; van = f'{H}/bedrock_items.json'; van = set(J(van)) if os.path.exists(van) else None
-blk = {J(f)['minecraft:block']['description']['identifier'] for f in glob.glob(B+'/blocks/*.json')}; td = J(R+'/textures/terrain_texture.json')['texture_data']; lng = open(R+'/texts/ko_KR.lang', encoding='utf8').read(); nb = 0      # 건다리움 블록
+blk = {J(f)['minecraft:block']['description']['identifier'] for f in glob.glob(B+'/blocks/*.json')}; cus = {J(f)['minecraft:item']['description']['identifier'] for f in glob.glob(B+'/items/*.json')}      # 우리 아이템(제작 재료)
+td = J(R+'/textures/terrain_texture.json')['texture_data']; lng = open(R+'/texts/ko_KR.lang', encoding='utf8').read(); nb = 0      # 건다리움 블록
 for f in glob.glob(B+'/blocks/*.json'):
     d = J(f)['minecraft:block']; i = d['description']['identifier']; t = d['components']['minecraft:material_instances']['*']['texture']
     if t not in td or not os.path.exists(R+'/'+td[t]['textures']+'.png'): bad.append(f'블록 텍스처 없음 {i}')
@@ -85,7 +86,7 @@ for f in glob.glob(B+'/recipes/*.json'):
     if 'minecraft:recipe_shapeless' in J(f) or not J(f)['minecraft:recipe_shaped']['result']['item'].endswith('_spawn_egg'):      # 블록 제작법: 재료와 결과가 있는 블록인지
         d = J(f).get('minecraft:recipe_shapeless') or J(f)['minecraft:recipe_shaped']; nb += 1
         for it in [d['result']['item']]+[x['item'] for x in d.get('ingredients', [])+list(d.get('key', {}).values())]:
-            if it.startswith('gundam:') and it not in blk or not it.startswith('gundam:') and van and it not in van: bad.append(f'블록 제작법 재료 {it}')
+            if it.startswith('gundam:') and it not in blk | cus or not it.startswith('gundam:') and van and it not in van: bad.append(f'블록 제작법 재료 {it}')
         continue
     d = J(f)['minecraft:recipe_shaped']; q = [''.join(d['key'].get(c, {}).get('item', '-')+',' for c in r) for r in d['pattern']]; o = d['result']['item']
     if o[:-10] not in props: bad.append(f'{o} 제작 결과 없음')
@@ -93,7 +94,7 @@ for f in glob.glob(B+'/recipes/*.json'):
     rec[tuple(q)] = o
     if van:
         for v in d['key'].values():
-            if v['item'] not in van: bad.append(f"{o} 재료 이름 {v['item']}")
+            if v['item'] not in van | cus: bad.append(f"{o} 재료 이름 {v['item']}")
 cat = [x for c in J(B+'/item_catalog/crafting_item_catalog.json')['minecraft:crafting_items_catalog']['categories'] for g in c['groups'] for x in g['items']]
 if len(cat) != len(set(cat)) or len([x for x in cat if x.endswith('_spawn_egg')]) != len(M)-len(forms) or len([x for x in cat if x in blk]) != len(blk): bad.append('크리에이티브 묶음 개수')
 b = sorted(set(bad)); print(f'기체 {len(M)-len(forms)} + 모습 {len(forms)} / 엔티티 {n} / 애니메이션 {len(an)} / 제작법 {len(rec)} / 블록 {len(blk)} (제작법 {nb}) / 재료 이름 확인 {bool(van)} / 오류 {len(b)}'); print('\n'.join(b[:40])); sys.exit(bool(b))

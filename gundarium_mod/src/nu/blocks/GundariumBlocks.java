@@ -53,7 +53,27 @@ public class GundariumBlocks implements ModInitializer {
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, tab,
             FabricCreativeModeTab.builder().title(Component.translatable("itemGroup.nu_blocks.armor")).icon(() -> new ItemStack(items.get(0))).build());
         CreativeModeTabEvents.modifyOutputEvent(tab).register(out -> items.reversed().forEach(item -> out.prepend(item)));
+        registerMaterials();
         UnitItem.register();
         UnitKeys.register();
+    }
+
+    /** 기체 키트 제작 재료 (합금, 장갑판, 무버블 프레임, 핵융합로). 목록은 materials.json(생성 파일) */
+    private static void registerMaterials() {
+        List<Item> items = new ArrayList<>();
+        JsonObject root;
+        try (InputStreamReader in = new InputStreamReader(GundariumBlocks.class.getResourceAsStream("/nu_blocks.materials.json"), StandardCharsets.UTF_8)) {
+            root = JsonParser.parseReader(in).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        for (JsonElement e : root.getAsJsonArray("materials")) {
+            ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(ID, e.getAsJsonObject().get("id").getAsString()));
+            items.add(Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key))));
+        }
+        ResourceKey<CreativeModeTab> tab = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(ID, "materials"));
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, tab,
+            FabricCreativeModeTab.builder().title(Component.translatable("itemGroup." + ID + ".materials")).icon(() -> new ItemStack(items.get(items.size() - 1))).build());
+        CreativeModeTabEvents.modifyOutputEvent(tab).register(out -> items.reversed().forEach(item -> out.prepend(item)));
     }
 }

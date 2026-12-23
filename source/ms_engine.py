@@ -97,8 +97,99 @@ execute if entity @s[tag=nu_mel] run scoreboard players set @s nu_hc 3
 rotate @s ~ 0
 execute on passengers run rotate @s ~ 0
 tag @s remove nu_new
-execute at @s run function nu:mech/seat''')
+execute at @s run function nu:mech/seat
+function nu:paint/apply '''+CD)
 fn('mech/mark', '$function nu:m/$(m)/mark')
+# ---------- 도색: 기체마다 많이 쓰인 색 3가지(부위 1~3)를 칠한다. 새 기체는 회색. 그늘(밝기 10단계)은 원래 모델 그대로 ----------
+PT = {}; PTPAL = {}
+for f_ in glob.glob(metad+'/_paint_*.json'): d_ = json.load(open(f_, encoding='utf8')); PT.update(d_['models']); PTPAL.update(d_['pal'])
+PMUL = [round(h*b*1000) for h in (1.12, 1.4) for b in (.82, .91, 1., 1.09, 1.18)]      # ms_export.py HEAD['l'/'d'] x BINS
+assert PMUL[:5] == [round(1.12*b*1000) for b in (.82, .91, 1., 1.09, 1.18)]
+GREY = [0xC3C6CB, 0x8C9299, 0xA9AEB5]
+PDYE = [('white', '하얀색', 0xF0F0EE), ('light_gray', '회백색', 0xA8ACB2), ('gray', '회색', 0x5E636B), ('black', '검은색', 0x26282E), ('brown', '갈색', 0x7A5230), ('red', '빨간색', 0xC22F35), ('orange', '주황색', 0xE8792A), ('yellow', '노란색', 0xE9B52C),
+        ('lime', '연두색', 0x7BC83A), ('green', '초록색', 0x4E6A34), ('cyan', '청록색', 0x1E969A), ('light_blue', '하늘색', 0x5AB4E6), ('blue', '파란색', 0x2B4C9B), ('purple', '보라색', 0x6E3FA6), ('magenta', '자홍색', 0xC850B4), ('pink', '분홍색', 0xE38FB0)]
+PSLOT = ['주 색', '보조 색', '포인트 색']
+def pslots(root):      # 칠할 팔레트 글자 3개: 뼈대(f)·관절(d)·은색(s)·검정(k)과 빛나는 색(대문자)은 빼고, 많이 쓰인 순서
+    from collections import Counter
+    c = Counter(e[0] for p, L in PT.get(root, {}).items() for e in L if isinstance(e, list) and len(e[0]) == 1 and e[0].islower() and e[0] not in 'fdsk')
+    return [k for k, _ in c.most_common(3)]
+def pfam(uid): return next((u.get('form_of') for u in UN if u['id'] == uid and u.get('form_of')), None) or uid
+def ptok(e, S, rc=None):      # 색 하나: 칠하는 색이면 $(s<부위>m<밝기>), 아니면 원래 색
+    if isinstance(e, list) and e[0] in S: return f'$(s{S.index(e[0])}m{e[1]})'
+    t = e[2] if isinstance(e, list) else e; return str(rc(t) if rc else t)
+def pt_fn(name, model, S, parts, light=None, rc=None):
+    M_ = PT.get(model, {}); L_ = []
+    for p in parts:
+        if p not in M_: continue
+        L_.append('execute on passengers if entity @s[tag=nu_p_%s] run data merge entity @s {%sitem:{components:{"minecraft:custom_model_data":{colors:[%s]}}}}' % (p, f'brightness:{{sky:15,block:{light}}},' if light is not None else '', ','.join(ptok(e, S, rc) for e in M_[p])))
+    fn(name, '\n'.join(L_) or 'scoreboard players add #pn nu_tmp 0')
+def pcode(p): code = MCI*30+_O.index(p); return ((code & 7) << 16 | (code >> 3 & 7) << 8 | code >> 6)-0x070707      # 표식: 아래 3비트(7)를 부품 번호로
+w('nu/tags/item/paint.json', {'values': [f'minecraft:{k}_dye' for k, _, _ in PDYE]+['minecraft:glow_ink_sac', 'minecraft:clay_ball']})
+fn('paint/v', '\n'.join(f'''scoreboard players operation #x nu_tmp = #{ch} nu_tmp
+scoreboard players operation #x nu_tmp *= #m nu_tmp
+scoreboard players operation #x nu_tmp /= #1000 nu_tmp
+scoreboard players operation #x nu_tmp < #255 nu_tmp
+scoreboard players operation #x nu_tmp /= #8 nu_tmp
+scoreboard players operation #x nu_tmp *= #8 nu_tmp
+scoreboard players add #x nu_tmp 7
+scoreboard players operation #v{ch} nu_tmp = #x nu_tmp''' for ch in 'rgb')+'''
+scoreboard players operation #v nu_tmp = #vr nu_tmp
+scoreboard players operation #v nu_tmp *= #65536 nu_tmp
+scoreboard players operation #vg nu_tmp *= #256 nu_tmp
+scoreboard players operation #v nu_tmp += #vg nu_tmp
+scoreboard players operation #v nu_tmp += #vb nu_tmp''')
+fn('paint/calc', '''$execute unless data entity @s item.components."minecraft:custom_data".pc run function nu:m/$(m)/pco
+'''+'\n'.join(f'scoreboard players set #{n} nu_tmp {n}' for n in (65536, 256, 1000, 255, 8))+'\n'+'\n'.join(f'''execute store result score #c nu_tmp run data get entity @s item.components."minecraft:custom_data".pc[{s}]
+scoreboard players operation #r nu_tmp = #c nu_tmp
+scoreboard players operation #r nu_tmp /= #65536 nu_tmp
+scoreboard players operation #g nu_tmp = #c nu_tmp
+scoreboard players operation #g nu_tmp /= #256 nu_tmp
+scoreboard players operation #g nu_tmp %= #256 nu_tmp
+scoreboard players operation #b nu_tmp = #c nu_tmp
+scoreboard players operation #b nu_tmp %= #256 nu_tmp
+'''+'\n'.join(f'scoreboard players set #m nu_tmp {m}\nfunction nu:paint/v\nexecute store result storage nu:pt v.s{s}m{j} int 1 run scoreboard players get #v nu_tmp' for j, m in enumerate(PMUL)) for s in range(3)))
+fn('paint/apply', '$function nu:paint/calc {m:"$(m)"}\n$function nu:m/$(m)/pt with storage nu:pt v')      # 표식 없는 칠 (내릴 때, 모습이 바뀔 때)
+fn('paint/mk', '''$data merge entity @s {brightness:{sky:15,block:$(l)}}
+data modify storage nu:pt c set from entity @s item.components."minecraft:custom_model_data".colors
+data modify storage nu:pt o set value []
+$scoreboard players set #pb nu_tmp $(b)
+function nu:paint/mk_l
+data modify entity @s item.components."minecraft:custom_model_data".colors set from storage nu:pt o''')
+fn('paint/mk_l', '''execute unless data storage nu:pt c[0] run return 0
+execute store result score #pv nu_tmp run data get storage nu:pt c[0]
+scoreboard players operation #pv nu_tmp += #pb nu_tmp
+data modify storage nu:pt o append value 0
+execute store result storage nu:pt o[-1] int 1 run scoreboard players get #pv nu_tmp
+data remove storage nu:pt c[0]
+function nu:paint/mk_l''')
+fn('paint/try', '''execute as @e[type=item_display,tag=nu_root] if score @s nu_id = #id nu_id at @s run function nu:paint/use
+tag @a remove nu_try''')
+SAY = lambda s: '\n'.join(f'execute if score #ps nu_tmp matches {i} run title @a[tag=nu_try] actionbar [{{"text":"도색 부위: ","color":"gray"}},{{"text":"{n} ({i+1}/3)","color":"white"}}{s}]' for i, n in enumerate(PSLOT))
+fn('paint/use', '''execute store result score #ps nu_tmp run data get entity @s item.components."minecraft:custom_data".ps
+scoreboard players set #pk nu_tmp 0
+execute as @a[tag=nu_try] if predicate {type:"minecraft:entity_properties",entity:"this",predicate:{flags:{is_sneaking:true}}} run scoreboard players set #pk nu_tmp 1
+execute if score #pk nu_tmp matches 1 run return run function nu:paint/next
+execute if items entity @a[tag=nu_try,limit=1] weapon.mainhand minecraft:glow_ink_sac run return run function nu:paint/orig '''+CD+'''
+execute if items entity @a[tag=nu_try,limit=1] weapon.mainhand minecraft:clay_ball run return run function nu:paint/grey '''+CD+'\n'
+    +'\n'.join(f'execute if items entity @a[tag=nu_try,limit=1] weapon.mainhand minecraft:{k}_dye run return run function nu:paint/dye {{c:{c},n:"{n}"}}' for k, n, c in PDYE))
+fn('paint/next', '''scoreboard players add #ps nu_tmp 1
+execute if score #ps nu_tmp matches 3.. run scoreboard players set #ps nu_tmp 0
+execute store result entity @s item.components."minecraft:custom_data".ps int 1 run scoreboard players get #ps nu_tmp
+playsound minecraft:ui.button.click player @a[tag=nu_try] ~ ~ ~ 0.6 1.4
+'''+SAY(',{"text":"  (웅크리고 우클릭: 다음 부위)","color":"dark_gray"}'))
+PDONE = lambda say: f'''execute as @a[tag=nu_try,gamemode=!creative] run item modify entity @s weapon.mainhand {{type:"minecraft:set_count",count:-1,add:true}}
+playsound minecraft:item.dye.use player @a ~ ~ ~ 2 0.9
+playsound minecraft:block.lava.extinguish player @a ~ ~ ~ 0.6 1.6
+particle minecraft:cloud ~ ~@-11 ~ 3 6 3 0.02 30 force
+title @a[tag=nu_try] actionbar {say}
+function nu:paint/apply '''+CD
+fn('paint/dye', '''data modify storage nu:pt d set value {}
+$data modify storage nu:pt d merge value {c:$(c),n:"$(n)"}
+execute store result storage nu:pt d.s int 1 run scoreboard players get #ps nu_tmp
+function nu:paint/dye2 with storage nu:pt d''')
+fn('paint/dye2', '$data modify entity @s item.components."minecraft:custom_data".pc[$(s)] set value $(c)\n'+PDONE('[{"text":"도색: ","color":"gray"},{"text":"$(n)","color":"white"}]'))
+fn('paint/orig', '$function nu:m/$(m)/pco\n'+PDONE('{"text":"원작 도색으로 되돌렸습니다","color":"gold"}'))
+fn('paint/grey', f'data modify entity @s item.components."minecraft:custom_data".pc set value [{",".join(map(str, GREY))}]\n'+PDONE('{"text":"도색을 벗겨 회색으로","color":"gray"}'))
 big_ = lambda en: en if len(en) <= 12 else en.split()[0] if len(en.split()[0]) <= 14 else ''      # 큰 글씨는 화면 폭에 맞게 형식 번호만
 fn('mech/title', '$execute on passengers if entity @s[type=player] run function nu:m/$(m)/title')
 fn('mech/kit', '$execute on passengers if entity @s[type=player] run function nu:m/$(m)/kit')
@@ -128,6 +219,7 @@ scoreboard players operation #id nu_id = @s nu_id
 tag @a remove nu_try
 execute on target run tag @s add nu_try
 data remove entity @s interaction
+execute as @a[tag=nu_try] if items entity @s weapon.mainhand #nu:paint run return run function nu:paint/try
 execute if entity @a[tag=nu_try,@FREE@] as @e[type=item_display,tag=nu_root] if score @s nu_id = #id nu_id at @s run function nu:pilot/lift_call
 tag @a remove nu_try''')
 fn('pilot/mount', '''scoreboard players set #occ nu_tmp 0
@@ -287,12 +379,12 @@ execute if score @s nu_dw matches 12 run playsound nu:dock player @a ~ ~ ~ 2 0.7
 execute if score @s nu_dw matches 0 run scoreboard players set @s nu_ln -1''')
 hp.install(globals(), 'execute store result score @s nu_hx run data get entity @s item.components."minecraft:custom_data".hp 10')
 fn('pilot/eject', board.EJECT(True, SEAT)+'''execute rotated ~ 0 positioned ^ ^ ^8 positioned over motion_blocking_no_leaves run tp @a[tag=nu_leaving] ~ ~ ~ ~180 0
-execute on passengers if entity @s[tag=nu_part] run data remove entity @s item.components."minecraft:custom_model_data"
+function nu:paint/apply '''+CD+'''
 execute on passengers if entity @s[tag=nu_part] run data modify entity @s brightness.block set value 3
 scoreboard players set @s nu_cr 16
 scoreboard players set @s nu_us -1
 function nu:mech/seat''')
-fn('pilot/eject_lift', '''execute on passengers if entity @s[tag=nu_part] run data remove entity @s item.components."minecraft:custom_model_data"
+fn('pilot/eject_lift', '''function nu:paint/apply '''+CD+'''
 execute on passengers if entity @s[tag=nu_part] run data modify entity @s brightness.block set value 3
 scoreboard players set @s nu_cr 16
 scoreboard players set @s nu_us -1
@@ -986,13 +1078,17 @@ for u in UN:
     if u.get('tall') or mt and mt[0].get('tall'): tags.append('nu_stg')
     if drone.key(u): tags += drone.tags(u)
     INFO_[id] = (tags, cd); PS_ = [p for p in _O if p in P or mt and p in mt[0]['parts']]
-    fn(f'm/{id}/spawn', f'''summon item_display ~ ~{SEAT} ~ {{Tags:[{','.join(tags)}],teleport_duration:2,item:{{id:"minecraft:paper",count:1,components:{{"minecraft:item_model":"ms:void","minecraft:custom_data":{cd}}}}},Passengers:[{','.join(disp(u, p, p not in P) for p in PS_)}]}}
+    fn(f'm/{id}/spawn', f'''summon item_display ~ ~{SEAT} ~ {{Tags:[{','.join(tags)}],teleport_duration:2,item:{{id:"minecraft:paper",count:1,components:{{"minecraft:item_model":"ms:void","minecraft:custom_data":{cd[:-1]+',pc:['+','.join(map(str, GREY))+'],ps:0}'}}}}},Passengers:[{','.join(disp(u, p, p not in P) for p in PS_)}]}}
 scoreboard players add #next nu_id 1
 execute as @e[type=item_display,tag=nu_new] run function nu:spawn_init
 '''+''.join(f'summon item_display ~ ~{SEAT} ~ {{Tags:[ms_dkc,ms_dk{i},nu_dkn],teleport_duration:1,Passengers:[{SHULK(S)}]}}\n' for i, (_, _, _, S) in enumerate(DK))+('scoreboard players operation @e[type=item_display,tag=nu_dkn] nu_id = #next nu_id\ntag @e[type=item_display,tag=nu_dkn] remove nu_dkn\n' if DK else '')+f'''playsound nu:dock player @a ~ ~ ~ 2 0.8
 particle minecraft:white_smoke ~ ~1 ~ 4 0.5 4 0.05 60 force''')
-    fn(f'm/{id}/mark', '\n'.join('execute on passengers if entity @s[tag=nu_p_%s] run data merge entity @s {brightness:{sky:15,block:2},item:{components:{"minecraft:custom_model_data":{colors:[%s]}}}}' % (p, ','.join(str(marked(c, MCI*30+_O.index(p))) for c in P[p])) for p in _O if p in P))
-    if u.get('tall'): fn(f'm/{id}/aw', psycho.awake_marks({p: P[p] for p in _O if p in P}, lambda p, c: marked(c, MCI*30+_O.index(p)), u['fr']))
+    PT.setdefault(id, {p: list(c) for p, c in P.items()})      # 도색 정보가 없는 기체(외부 팩)는 원래 색 그대로
+    S_ = pslots(pfam(id)); pl_ = PTPAL.get(pfam(id)) or PTPAL.get(id) or {}; MK_ = lambda l: '\n'.join(f'execute on passengers if entity @s[tag=nu_p_{p}] run function nu:paint/mk {{l:{l},b:{pcode(p)}}}' for p in _O if p in P)
+    fn(f'm/{id}/pco', 'data modify entity @s item.components."minecraft:custom_data".pc set value [%s]' % ','.join(str(int(pl_[k], 16) if k in pl_ else GREY[i]) for i, k in enumerate((S_+[None]*3)[:3])))      # 원작 색
+    pt_fn(f'm/{id}/pt', id, S_, _O)
+    fn(f'm/{id}/mark', f'function nu:paint/calc {{m:"{id}"}}\nfunction nu:m/{id}/pt with storage nu:pt v\n'+MK_(2))      # 조종 중: 칠 + 조종석 시점 표식
+    if u.get('tall'): pt_fn(f'm/{id}/pta', id, S_, _O, rc=lambda c, fr=u['fr']: psycho.recolor(c, fr)); fn(f'm/{id}/aw', f'tag @s add nu_aw\nfunction nu:paint/calc {{m:"{id}"}}\nfunction nu:m/{id}/pta with storage nu:pt v\n'+MK_(15))
     damage.unit(globals(), f'm/{id}', id, P, W0, lambda p: f'ms:{id}/{p.lower()}', set(u.get('dec', ())), 'arm' in SRC.values(), bool(u.get('ship')))
     if True:      # 받침: 서 있을 때는 어깨 위, 변신 중에는 땅속으로 치운다 (받침 없는 기체는 빈 함수: nu_dk 태그가 없어 불리지 않음)
         R_ = SEAT+12*K; fn(f'm/{id}/deck', ('scoreboard players operation #id nu_id = @s nu_id\n' if DK else '')+'\n'.join(f'execute as @e[type=item_display,tag=ms_dk{i},distance=..{R_:.0f}] if score @s nu_id = #id nu_id run function nu:deck/at {{x:{x},y:{y},z:{z},d:{-(SEAT+S+3):.1f}}}' for i, (x, y, z, S) in enumerate(DK)))
@@ -1081,7 +1177,7 @@ for id, (o, _) in MATE.items():
     fn(f'm/{id}/change', '\n'.join(
         [f'data modify entity @s item.components."minecraft:custom_data" merge value {B_[1]}']+[f'tag @s remove {t}' for t in A_[0] if t not in B_[0]]+[f'tag @s add {t}' for t in B_[0] if t not in A_[0]]
         +[f'execute on passengers if entity @s[tag=nu_p_{p}] run data modify entity @s item.components."minecraft:item_model" set value "ms:%s"' % (f"{oid}/{p.lower()}" if p in o['parts'] else 'void') for p in _O if p in me['parts'] or p in o['parts']]
-        +['execute on passengers if entity @s[tag=nu_part] run data remove entity @s item.components."minecraft:custom_model_data"', 'scoreboard players set #cw nu_tmp 0', 'execute on passengers if entity @s[type=player] run scoreboard players set #cw nu_tmp 1', f'execute if score #cw nu_tmp matches 1 run function nu:m/{oid}/mark']
+        +['function nu:paint/apply '+CD, 'scoreboard players set #cw nu_tmp 0', 'execute on passengers if entity @s[type=player] run scoreboard players set #cw nu_tmp 1', f'execute if score #cw nu_tmp matches 1 run function nu:m/{oid}/mark']
         +[f'scoreboard players set @s nu_{k} {v}' for k, v in (('ln', -1), ('ls', -1), ('hs', -1), ('lg', -1), ('us', -1), ('cr', 8), ('c1', 0), ('c2', 0), ('c3', 0), ('c4', 0), ('c5', 0), ('hc', 3 if o['mel'] else 1))]
         +['scoreboard players operation #o nu_tmp = @s nu_hx', f'scoreboard players set @s nu_hx {stats.hp(o)*10}', 'scoreboard players operation @s nu_hp *= @s nu_hx', 'execute if score #o nu_tmp matches 1.. run scoreboard players operation @s nu_hp /= #o nu_tmp',
           f'execute on passengers if entity @s[type=player] run function nu:m/{oid}/rekit']))      # 체력은 비율 그대로
@@ -1092,7 +1188,7 @@ for id, (o, _) in MATE.items():
             with CLX.Tall(M, big, t): return M.world(full(r='mstand' if mel else 'stand'))
         for i, (t, n) in enumerate(seq):
             q = o if i == len(seq)-1 else me; W_ = pz(t, big['mel'] if t > .5 else (me if big is o else o)['mel']); L_ = []
-            if n: L_ += [f'execute on passengers if entity @s[tag=nu_p_{p}] run data modify entity @s item.components."minecraft:item_model" set value "ms:{n}/{p.lower()}"' for p in _O if p in big['parts']]+['execute on passengers if entity @s[tag=nu_part] run data remove entity @s item.components."minecraft:custom_model_data"']      # 중간 모델은 자기 기본 색을 쓴다
+            if n: L_ += [f'execute on passengers if entity @s[tag=nu_p_{p}] run data modify entity @s item.components."minecraft:item_model" set value "ms:{n}/{p.lower()}"' for p in _O if p in big['parts']]+[f'function nu:paint/calc {{m:"{id}"}}', f'function nu:m/{n}/pt with storage nu:pt v']; pt_fn(f'm/{n}/pt', n, pslots(pfam(big['id'])), _O)      # 중간 모델도 같은 칠
             L_ += ['execute on passengers if entity @s[tag=nu_p_%s] run data merge entity @s {start_interpolation:0,interpolation_duration:%d,transformation:%s}' % (p, 6 if i == 0 else 8, trans(p, W_)) for p in _O if p in me['parts'] or p in o['parts'] if p != 'jet']
             fn(f'm/{id}/st{i}', '\n'.join(L_))
         p_ = f"{dp}/data/{CLS}/function/m/{id}/change.mcfunction"; t_ = open(p_, encoding='utf8').read(); open(p_, 'w', encoding='utf8', newline='\n').write(t_+ns(f'function nu:m/{id}/st{len(seq)-1}\n'+('scoreboard players set @s nu_nt 6000\n' if big is o else 'tag @s add nu_blind\n')+f'scoreboard players set @s nu_cr 0\n'))

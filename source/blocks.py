@@ -73,7 +73,44 @@ for u in units:      # 아이콘은 블록 아틀라스에 둔다 (아이템 아
     i = u['id']; n = 'unit_'+i; shutil.copy(f'{HERE}/icons/{i}.png', f'{out}/assets/{ID}/textures/block/unit/{i}.png'); w(f'assets/{ID}/items/{n}.json', {'model': {'type': 'minecraft:model', 'model': f'{ID}:item/{n}'}}); w(f'assets/{ID}/models/item/{n}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:block/unit/{i}'}})
     ko[f'item.{ID}.{n}'] = u['ko']; en[f'item.{ID}.{n}'] = u['en'].title(); lu.append({'id': i, 'lore': [u['en'], f"{u['u']} / {u['h']:g}m"]+[f'변신: {x}' for x in [u.get('tf')] if x]+['합체 기체']*bool(u.get('cb'))+[f'{nm}: 대미지 {stats.damage(u, k)}' for k, nm in u['w']]+[f'체력: {stats.hp(u)}']+['우클릭: 앞쪽에 소환']})
 ko[f'itemGroup.{ID}.units'] = '건담 기체'; en[f'itemGroup.{ID}.units'] = 'Gundam Mobile Suits'; ko[f'message.{ID}.no_datapack'] = '이 월드에 nu_gundam_datapack 이 없어서 소환할 수 없습니다'; en[f'message.{ID}.no_datapack'] = 'nu_gundam_datapack is not installed in this world'
+# ---------- 제작 재료 (탭 "건담 재료"). 기체 키트 제작법(kits.py -> 모드 data)과 베드락이 같은 목록을 쓴다 ----------
+def mat_tex(kind, core=None):      # 16x16 RGBA 픽셀 그림
+    a = np.zeros((16, 16, 4)); P = lambda x0, y0, x1, y1, c, al=255: a.__setitem__((slice(y0, y1), slice(x0, x1)), list(c)+[al])
+    if kind == 'alloy':          # 주괴 모양, 푸른빛 은색
+        for y in range(5, 12): P(2+(11-y)//2, y, 14-(11-y)//2, y+1, (150, 164, 182))
+        P(4, 5, 12, 6, (214, 226, 240)); P(3, 6, 4, 9, (196, 208, 224)); P(2, 11, 14, 12, (92, 102, 118)); P(13, 7, 14, 11, (112, 124, 142)); P(6, 8, 10, 9, (186, 200, 218)); P(7, 7, 8, 8, (240, 246, 255))
+    elif kind == 'plate':        # 패널 선과 리벳이 있는 흰 장갑판
+        P(2, 2, 14, 14, (206, 210, 214)); P(2, 2, 14, 3, (240, 242, 244)); P(2, 2, 3, 14, (232, 234, 238)); P(2, 13, 14, 14, (122, 128, 136)); P(13, 2, 14, 14, (142, 148, 156))
+        P(8, 3, 9, 8, (150, 156, 164)); P(3, 8, 13, 9, (150, 156, 164)); P(6, 9, 7, 13, (150, 156, 164))
+        for x, y in ((4, 4), (11, 4), (4, 11), (11, 11)): P(x, y, x+1, y+1, (110, 116, 124))
+        P(9, 10, 12, 11, (196, 52, 58))
+    elif kind == 'frame':        # 회색 뼈대와 관절
+        g, d, j = (112, 118, 126), (60, 64, 72), (180, 186, 194)
+        P(3, 1, 6, 15, g); P(10, 1, 13, 15, g); P(5, 4, 11, 6, g); P(5, 10, 11, 12, g); P(3, 1, 4, 15, d); P(10, 1, 11, 15, d)
+        for x, y in ((3, 3), (10, 3), (3, 11), (10, 11)): P(x, y, x+3, y+2, j)
+        P(7, 6, 9, 10, d)
+    else:                        # 핵융합로: 원통 몸체 + 등급 색 노심
+        yy, xx = np.mgrid[0:16, 0:16]; r = np.hypot(xx-7.5, yy-7.5); body = r < 7; a[body] = [70, 74, 84, 255]; a[(r < 7) & (r >= 6)] = [130, 136, 146, 255]
+        c = np.array(core, float); m = r < 4.2; a[m, :3] = c*(0.75+0.25*np.clip(1-r[m]/4.2, 0, 1))[:, None]+40*np.clip(1-r[m]/2, 0, 1)[:, None]; a[m, 3] = 255
+        for k in range(4): x, y = [(7, 1), (7, 13), (1, 7), (13, 7)][k]; P(x, y, x+2, y+2, (180, 186, 194))
+    return np.clip(a, 0, 255)
+RX = [('copper_block', '구리 블록', (232, 122, 72)), ('iron_block', '철 블록', (236, 240, 248)), ('gold_block', '금 블록', (255, 206, 64)), ('diamond', '다이아몬드', (90, 232, 226)), ('netherite_ingot', '네더라이트 주괴', (178, 96, 236))]
+MAT = [dict(id='gundarium_alloy', ko='건다리움 합금', en='Gundarium Alloy', img=mat_tex('alloy'), pattern=['ICI', 'CRC', 'ICI'], key=dict(I='minecraft:iron_ingot', C='minecraft:copper_ingot', R='minecraft:redstone'), count=4),
+       dict(id='armor_plate', ko='건다리움 장갑판', en='Gundarium Armor Plate', img=mat_tex('plate'), pattern=['AA', 'AA'], key=dict(A=f'{ID}:gundarium_alloy'), count=3),
+       dict(id='movable_frame', ko='무버블 프레임', en='Movable Frame', img=mat_tex('frame'), pattern=[' A ', 'APA', ' A '], key=dict(A=f'{ID}:gundarium_alloy', P='minecraft:piston'), count=1)]
+for k, (x, xk, c) in enumerate(RX):
+    n = 'I II III IV V'.split()[k]; MAT.append(dict(id=f'reactor_{k+1}', ko=f'미노프스키 핵융합로 Mk.{n}', en=f'Minovsky Fusion Reactor Mk.{n}', img=mat_tex('reactor', c), pattern=['AXA', 'ARA', 'AXA'], key=dict(A=f'{ID}:gundarium_alloy', X='minecraft:'+x, R='minecraft:redstone_block'), count=1, tier=k+1))
+os.makedirs(f'{out}/assets/{ID}/textures/item/material'); lm = []
+for m in MAT:
+    i = m['id']; T.png(f'{out}/assets/{ID}/textures/item/material/{i}.png', m['img']); w(f'assets/{ID}/items/{i}.json', {'model': {'type': 'minecraft:model', 'model': f'{ID}:item/{i}'}}); w(f'assets/{ID}/models/item/{i}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/material/{i}'}})
+    ko[f'item.{ID}.{i}'] = m['ko']; en[f'item.{ID}.{i}'] = m['en']; lm.append({k: v for k, v in m.items() if k != 'img'})
+    w(f'data/{ID}/recipe/{i}.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': m['pattern'], 'key': m['key'], 'result': {'id': f'{ID}:{i}', 'count': m['count']}})
+w(f'data/{ID}/advancement/recipes/materials.json', {'parent': 'minecraft:recipes/root', 'criteria': {'iron': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': ['minecraft:iron_ingot', 'minecraft:copper_ingot']}]}}}, 'requirements': [['iron']], 'rewards': {'recipes': [f"{ID}:{m['id']}" for m in MAT]}})
+ko[f'itemGroup.{ID}.materials'] = '건담 재료'; en[f'itemGroup.{ID}.materials'] = 'Gundam Materials'; w('nu_blocks.materials.json', {'materials': lm})
+GEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gundarium_mod', 'gen')      # kits.py 가 만든 기체 키트 제작법 (모드가 있을 때만 쓰는 판)
+if os.path.isdir(GEN): shutil.copytree(GEN, out, dirs_exist_ok=True)
+print('MATS', len(MAT))
 w(f'assets/{ID}/lang/ko_kr.json', ko); w(f'assets/{ID}/lang/en_us.json', en); w('nu_blocks.units.json', {'units': lu}); print('UNITS', len(lu))
-w('fabric.mod.json', {'schemaVersion': 1, 'id': ID, 'version': '1.2.0', 'name': 'Gundarium Blocks', 'description': '건다리움 장갑 블록과 기체 소환 아이템, 전용 크리에이티브 탭 2개, 분리 유닛 조종 키', 'environment': '*', 'entrypoints': {'main': ['nu.blocks.GundariumBlocks'], 'client': ['nu.blocks.UnitKeysClient']}, 'depends': {'fabricloader': '>=0.20.0', 'minecraft': '~26.3', 'java': '>=25', 'fabric-creative-tab-api-v1': '*', 'fabric-networking-api-v1': '*', 'fabric-key-mapping-api-v1': '*', 'fabric-lifecycle-events-v1': '*'}})
+w('fabric.mod.json', {'schemaVersion': 1, 'id': ID, 'version': '1.3.0', 'name': 'Gundarium Blocks', 'description': '건다리움 장갑 블록과 기체 소환 아이템, 제작 재료, 전용 크리에이티브 탭 3개, 분리 유닛 조종 키', 'environment': '*', 'entrypoints': {'main': ['nu.blocks.GundariumBlocks'], 'client': ['nu.blocks.UnitKeysClient']}, 'depends': {'fabricloader': '>=0.20.0', 'minecraft': '~26.3', 'java': '>=25', 'fabric-creative-tab-api-v1': '*', 'fabric-networking-api-v1': '*', 'fabric-key-mapping-api-v1': '*', 'fabric-lifecycle-events-v1': '*'}})
 while len(sheet) % 12: sheet.append(np.full((N, N, 3), 60.))
 pad = [np.pad(np.clip(a, 0, 255), ((3, 3), (3, 3), (0, 0)), constant_values=60) for a in sheet]; T.png(prev, np.concatenate([np.concatenate(pad[i:i+12], 1) for i in range(0, len(pad), 12)], 0)); print('BLK', len(lst))

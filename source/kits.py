@@ -26,6 +26,7 @@ units = [dict(id='nu', ko='ν건담', en='RX-93 NU GUNDAM', h=22, uni='uc', dy=(
 B = list(CLX.BUILTIN); MD = HERE+'/meta_orig'
 for k in B[4:]+B[:4]+sorted(os.path.basename(f)[:-5] for f in glob.glob(MD+'/x_*.json')): units += [{**u, 'un': CLX.BUILTIN.get(k) or u['uni_name']} for u in json.load(open(f'{MD}/{k}.json', encoding='utf8')).values()]
 def w(p, d): os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w', encoding='utf8', newline='\n').write(d if isinstance(d, str) else json.dumps(d, ensure_ascii=False, separators=(',', ':')))
+NOMOD = 'fabric:load_conditions'; NOT_MOD = {'condition': 'fabric:not', 'value': {'condition': 'fabric:all_mods_loaded', 'values': ['nu_blocks']}}      # 모드(nu_blocks)가 있으면 재료를 쓰는 판으로 바뀐다
 ing = lambda x: 'minecraft:'+x[0]; used = {}; rows = []; TX = f'{rp}/assets/ms/textures/block/kit'
 for d in (f'{dp}/data/ms/recipe', f'{dp}/data/ms/advancement', TX, f'{rp}/assets/ms/models/item/kit', f'{rp}/assets/ms/items/kit'): shutil.rmtree(d, ignore_errors=True)
 os.makedirs(TX)
@@ -37,11 +38,24 @@ for u in units:
         if key not in used: hd = h; break
     assert hd, f'{i}: 남은 머리 부품이 없음'
     used[key] = i; L = {}; pat = ''.join(L.setdefault(x[0], 'ABCDEFGHI'[len(L)]) for x in g); lore = [{'text': u['en'], 'color': 'gray', 'italic': False}, {'text': f"{u['un']} / {u['h']:g}m", 'color': 'gray', 'italic': False}, {'text': '땅에 우클릭: 앞쪽에 소환', 'color': 'yellow', 'italic': False}]
-    w(f'{dp}/data/ms/recipe/kit/{i}.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'show_notification': False, 'pattern': [pat[:3], pat[3:6], pat[6:]], 'key': {c: 'minecraft:'+x for x, c in L.items()}, 'result': {'id': 'minecraft:iron_golem_spawn_egg', 'count': 1, 'components': {
+    w(f'{dp}/data/ms/recipe/kit/{i}.json', {NOMOD: [NOT_MOD], 'type': 'minecraft:crafting_shaped', 'category': 'misc', 'show_notification': False, 'pattern': [pat[:3], pat[3:6], pat[6:]], 'key': {c: 'minecraft:'+x for x, c in L.items()}, 'result': {'id': 'minecraft:iron_golem_spawn_egg', 'count': 1, 'components': {
         'minecraft:item_name': {'text': u['ko']+' 키트', 'color': 'gold'}, 'minecraft:lore': lore, 'minecraft:item_model': f'ms:kit/{i}', 'minecraft:max_stack_size': 1, 'minecraft:rarity': 'rare', 'minecraft:entity_data': {'id': 'minecraft:marker', 'Tags': ['ms_kit'], 'data': {'id': i}}}}})
     shutil.copy(f'{HERE}/icons/{i}.png', f'{TX}/{i}.png'); w(f'{rp}/assets/ms/items/kit/{i}.json', {'model': {'type': 'minecraft:model', 'model': f'ms:item/kit/{i}'}}); w(f'{rp}/assets/ms/models/item/kit/{i}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'ms:block/kit/{i}'}}); rows.append((u, [x[1] for x in g]))
+# 모드 판: [장갑판][머리][장갑판] / [1번][핵융합로 Mk.N][2번] / [무버블 프레임][출신][무버블 프레임]. 결과는 모드의 기체 소환 아이템
+GEN = HERE+'/../gundarium_mod/gen'; shutil.rmtree(GEN, ignore_errors=True); used2 = {}; rows2 = []; M = lambda x: ('nu_blocks:'+x[0], x[1]); PL, FR = M(('armor_plate', '건다리움 장갑판')), M(('movable_frame', '무버블 프레임'))
+for u in units:
+    i = u['id']; kind = lambda s, df: (df if isinstance(u['w'][s], str) else u['w'][s][0]) if s in u['w'] else None; k1 = kind('1', 'melee'); k2 = kind('2', 'beam') or kind('3', 'bz') or kind('4', 'funnel') or 'melee'
+    w1, w2 = W1.get(k1, W1['melee']), W2[k2]; t = next(j for j, x in enumerate(TIER) if stats.power(u) < x[0]); rx = M((f'reactor_{t+1}', f"핵융합로 Mk.{'I II III IV V'.split()[t]}")); un = UNI.get(u['uni'], EXT)
+    first = [('phantom_membrane', '팬텀 막')]*bool(i in TFS or u.get("transform"))+[('slime_ball', '슬라임볼')]*bool(u.get('combo')); hd = None
+    for h in first+HEAD:
+        g = [PL, h, PL, w1, rx, w2, FR, un, FR]; key = min((h[0], w1[0], w2[0], rx[0], un[0]), (h[0], w2[0], w1[0], rx[0], un[0]))
+        if key not in used2: hd = h; break
+    assert hd, f'{i}: 모드 판에 남은 머리 부품이 없음'
+    used2[key] = i; L = {}; full = lambda x: x[0] if ':' in x[0] else 'minecraft:'+x[0]; pat = ''.join(L.setdefault(full(x), 'ABCDEFGHI'[len(L)]) for x in g)
+    w(f'{GEN}/data/nu_blocks/recipe/kit/{i}.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'show_notification': False, 'pattern': [pat[:3], pat[3:6], pat[6:]], 'key': {c: x for x, c in L.items()}, 'result': {'id': f'nu_blocks:unit_{i}', 'count': 1}}); rows2.append((u, [x[1] for x in g]))
+w(f'{GEN}/data/nu_blocks/advancement/recipes/kits.json', {'parent': 'minecraft:recipes/root', 'criteria': {'alloy': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': ['nu_blocks:gundarium_alloy']}]}}}, 'requirements': [['alloy']], 'rewards': {'recipes': [f"nu_blocks:kit/{u['id']}" for u in units]}})      # 합금을 처음 만들면 제작법 책에 전부 나온다
 ids = [f"ms:kit/{u['id']}" for u in units]
-w(f'{dp}/data/ms/advancement/kits.json', {'criteria': {'iron': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': ['minecraft:iron_ingot', 'minecraft:copper_ingot']}]}}}, 'rewards': {'recipes': ids}})      # 철이나 구리를 처음 얻으면 제작법 책에 전부 나온다
+w(f'{dp}/data/ms/advancement/kits.json', {NOMOD: [NOT_MOD], 'criteria': {'iron': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': ['minecraft:iron_ingot', 'minecraft:copper_ingot']}]}}}, 'rewards': {'recipes': ids}})      # 철이나 구리를 처음 얻으면 제작법 책에 전부 나온다
 w(f'{dp}/data/ms/function/kit/open.mcfunction', 'execute if entity @p[distance=..8] run function ms:kit/player with entity @s data\nexecute unless entity @p[distance=..8] run function ms:kit/here with entity @s data\nkill @s\n')
 w(f'{dp}/data/ms/function/kit/player.mcfunction', '$execute as @p at @s run function ms:summon/$(id)\n'); w(f'{dp}/data/ms/function/kit/here.mcfunction', '$function ms:summon/$(id)\n')
 t = f'{dp}/data/ms/function/tick.mcfunction'; s = open(t, encoding='utf8').read(); line = 'execute as @e[type=marker,tag=ms_kit] at @s run function ms:kit/open\n'; open(t, 'w', encoding='utf8', newline='\n').write(s if line in s else s+line)
@@ -50,5 +64,9 @@ if out:
     for u, g in rows:
         if u['un'] != last: last = u['un']; T += f'\n## {last}\n\n| 기체 | 윗줄 | 가운뎃줄 | 아랫줄 |\n|---|---|---|---|\n'
         T += f"| {u['ko']} | {' / '.join(g[:3])} | {' / '.join(g[3:6])} | {' / '.join(g[6:])} |\n"
+    T += '\n\n# 모드(gundarium-blocks)가 있을 때\n\n모드가 있으면 위 제작법 대신 이것을 쓴다. 재료(건다리움 합금, 장갑판, 무버블 프레임, 핵융합로)는 모드의 "건담 재료" 탭에 있다. 완성품은 기체 소환 아이템이다.\n'; last = None
+    for u, g in rows2:
+        if u['un'] != last: last = u['un']; T += f'\n## {last}\n\n| 기체 | 윗줄 | 가운뎃줄 | 아랫줄 |\n|---|---|---|---|\n'
+        T += f"| {u['ko']} | {' / '.join(g[:3])} | {' / '.join(g[3:6])} | {' / '.join(g[6:])} |\n"
     open(out, 'w', encoding='utf8', newline='\n').write(T)
-print('KITS', len(units), '위력 단계', dict(Counter(g[6] for _, g in rows)), '머리', dict(Counter(g[1] for _, g in rows)))
+print('KITS', len(units), '모드 판', len(rows2), '위력 단계', dict(Counter(g[6] for _, g in rows)), '머리', dict(Counter(g[1] for _, g in rows)))

@@ -156,7 +156,7 @@ scoreboard players set @s nu_pw 0
 {snd('undock', 1, .8)}''')      # 보통 방어막은 10초, 공명과 각성 뒤에는 45초 냉각
     fn('psycho/calm', '''scoreboard players set @s nu_ps 400
 execute if score #p nu_tmp matches 1 run return run function nu:mech/mark '''+CD+'''
-execute on passengers if entity @s[tag=nu_part] run data remove entity @s item.components."minecraft:custom_model_data"''')
+function nu:paint/apply '''+CD)
     fn('psycho/watch', f'''scoreboard players operation #id nu_id = @s nu_id
 scoreboard players set #fw nu_tmp 0
 execute as @e[type=item_display,tag=nu_root] if score @s nu_id = #id nu_id if score @s nu_pf matches 1.. run scoreboard players set #fw nu_tmp 1

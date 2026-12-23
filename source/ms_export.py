@@ -123,12 +123,13 @@ def region(st, wd, ht, poly, ppm):
     a = poly if ar(poly) > 0 else poly[::-1]; m = (a*[-1, 1]+[1, 0])[::-1]; ka, km = canon(a), canon(m); fl = km < ka; k = ('S', st, W, H, g, min(ka, km)); shapes.setdefault(k, None); return k, fl
 def colour(pal, c): h = pal.get(c) or T.PAL[c]; return np.array([int(h[i:i+2], 16) for i in (0, 2, 4)], float)
 FLATN = {'sensor', 'beam', 'beam_y', 'labels', 'flame', 'white_hot', 'fire'}
+class TL(list): pass      # 색 목록 + .info: 색마다 [팔레트 글자, 밝기 번호(0~9), 원래 색] 또는 원래 색(고정, 도색 안 함)
 def export_part(name, pr, pal, piv, ppm):
-    tints = []; els = []
+    tints = TL(); tints.info = []; els = []
     def tint(c, sh):
         rgb = colour(pal, c); fl = c in FLATN or (len(c) == 1 and c.isupper()); st = 'f' if fl else 'l' if rgb.mean() > 88 else 'd'
         t = np.clip(rgb*HEAD[st]*(1 if fl else BINS[sh]), 0, 255).astype(int); t = int(t[0])<<16 | int(t[1])<<8 | int(t[2]) | 0x070707      # 아래 3비트는 셰이더 표식용 (7 = 표식 없음)
-        if t not in tints: tints.append(t)
+        if t not in tints: tints.append(t); tints.info.append(t if fl else [c, sh+5*(st == 'd'), t])
         return st, tints.index(t), 15 if fl else 0
     for col, fs, vis, off in faces_of(pr):
         if isbox(fs):
@@ -145,7 +146,7 @@ def export_part(name, pr, pal, piv, ppm):
     if name == 'head':      # 눈: 가운데는 거의 흰 심지, 그 둘레는 눈 색, 바깥은 얼굴로 번지는 빛 (안쪽에서 새어 나오는 느낌)
         def glow(rgb):
             t = int(rgb[0])<<16 | int(rgb[1])<<8 | int(rgb[2]) | 0x070707
-            if t not in tints: tints.append(t)
+            if t not in tints: tints.append(t); tints.info.append(t)
             return tints.index(t)
         area = lambda v: np.linalg.norm(sum(np.cross(v[i], v[(i+1) % len(v)]) for i in range(len(v))))/2
         for col, fs, vis, off in faces_of(pr):
@@ -159,7 +160,7 @@ def export_part(name, pr, pal, piv, ppm):
 GUI = {'rifle': (0, -90, -35), 'saber': (0, -60, -45), 'bazooka': (0, -90, -35), 'funnel0': (0, 205, -35), 'torso': (12, 205, 0), 'head': (8, 205, 0), 'shield': (0, -60, -20), 'shot_rocket': (0, -60, -35)}
 HIDE = {'scale': [0, 0, 0]}
 def main():
-    jobs = []; meta = {}; bad = []
+    jobs = []; meta = {}; bad = []; global PAINT, PALS; PAINT = {}; PALS = {}
     if uni == 'common':
         kit.PRIMS.clear(); kit.common('P'); jobs.append(('', None, {k: list(v) for k, v in kit.PRIMS.items()}, {'P': 'FF6FC4'}))
         json.dump({'model': {'type': 'minecraft:empty'}}, open(f'{A}/items/void.json', 'w'))
@@ -171,7 +172,7 @@ def main():
             try: pr, rec = frame.build(u)
             except Exception as e:
                 import traceback; t = traceback.extract_tb(e.__traceback__); bad.append(u['id']); print('MSERR', u['id'], type(e).__name__, e, [f'{os.path.basename(x.filename)}:{x.lineno}:{x.colno}' for x in t[1:]]); continue
-            jobs.append((u['id']+'/', u, pr, u['pal'])); meta[u['id']] = dict(id=u['id'], ko=u['ko'], en=u['en'], h=u['h'], uni=uni, cls=CLX.SHIP if u.get('ship') else frame.BIGGER.get(u.get('form_of', u['id'])) or frame.cls_of(u['h']), mel=u['mel'], w=u['w'], rec=rec, beam=u['pal']['P'], parts={}, **({'fr': u['pal']['R']} if 'tall' in u else {}), **({'ship': 1} if u.get('ship') else {}), **{k: u[k] for k in ('form_of', 'form', 'back', 'tall', 'lift') if k in u})
+            jobs.append((u['id']+'/', u, pr, u['pal'])); PALS[u['id']] = {'pal': {k: v for k, v in u['pal'].items() if len(k) == 1}}; meta[u['id']] = dict(id=u['id'], ko=u['ko'], en=u['en'], h=u['h'], uni=uni, cls=CLX.SHIP if u.get('ship') else frame.BIGGER.get(u.get('form_of', u['id'])) or frame.cls_of(u['h']), mel=u['mel'], w=u['w'], rec=rec, beam=u['pal']['P'], parts={}, **({'fr': u['pal']['R']} if 'tall' in u else {}), **({'ship': 1} if u.get('ship') else {}), **{k: u[k] for k in ('form_of', 'form', 'back', 'tall', 'lift') if k in u})
             for i, (_, b) in enumerate(u.get('stage', ()), 1): sp, _r = frame.build({**u, 'build': b}); jobs.append((f"{u['id']}_{i}/", None, sp, u['pal'])); meta[u['id']].setdefault('stages', []).append([f"{u['id']}_{i}", _])
             assert all(p in J_.ORDER for p in pr), [p for p in pr if p not in J_.ORDER]
     if bad: raise SystemExit(1)
@@ -186,7 +187,7 @@ def main():
             t, e = export_part(p, prims, pal, piv, 11 if u and u.get('ship') else PPM[p == 'head']/(1.6 if u and u['h'] > 34 else 1))
             while u and max(np.abs(np.concatenate([x[0]-x[2]/2-8, x[0]+x[2]/2-8])).max() for x in e) > 24:      # 기울어진 요소가 모델 한계(-16~32)를 넘으면 부품을 조금 줄인다
                 prims = [(c, (np.asarray(q)-piv)*.96+piv) for c, q in prims]; t, e = export_part(p, prims, pal, piv, 11 if u and u.get('ship') else PPM[p == 'head']/(1.6 if u and u['h'] > 34 else 1))
-            res.append((pre, u, p, t, e, float(np.ptp(P, axis=0).max()))); tot += sum(len(x[3]) for x in e)
+            res.append((pre, u, p, t, e, float(np.ptp(P, axis=0).max()))); PAINT.setdefault(pre.rstrip('/'), {})[p] = t.info; tot += sum(len(x[3]) for x in e)
             if u and p in sum(damage.DEC, ()):      # 그을음과 금 (damage.py)
                 D = damage.decals(prims, faces_of, axes, zlib.crc32((pre+p).encode()))
                 if D: dec.append((pre, p, [(FLIP@(c-piv)*Q+8, euler(FLIP@R), s*Q, k) for c, R, s, k in D], list(CLX.STD).index(meta[u['id']]['cls']) if meta[u['id']]['cls'] in CLX.STD else len(CLX.STD))); meta[u['id']].setdefault('dec', []).append(p)
@@ -257,5 +258,6 @@ def main():
         s = open(f'{A}/models/item/ck_scr_none.json').read(); open(f'{A}/models/item/ck_scr_ntd.json', 'w').write(s.replace('scr_none', 'scr_ntd'))
     os.makedirs(metad, exist_ok=True); json.dump({k: v for k, v in meta.items() if 'form_of' not in v}, open(f'{metad}/{uni}.json', 'w'), ensure_ascii=False); fm = {k: v for k, v in meta.items() if 'form_of' in v}
     if fm: json.dump(fm, open(f'{metad}/_forms_{uni}.json', 'w'), ensure_ascii=False)
+    if uni != 'common': json.dump({'pal': {k: v['pal'] for k, v in PALS.items()}, 'models': PAINT}, open(f'{metad}/_paint_{uni}.json', 'w'), separators=(',', ':'))      # 도색 (ms_engine.py paint)
     print('MSDONE', uni, 'units', len(meta), 'shapes', len(ks), 'px', sum(h*PAGE for h in hs)//1000, 'k')
 main()
