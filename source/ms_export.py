@@ -15,7 +15,7 @@ NM = 512; rng0 = np.random.default_rng(93)
 def smooth(sx, sy):
     f = np.fft.fft2(rng0.standard_normal((NM, NM))); fx = np.fft.fftfreq(NM)[None]; fy = np.fft.fftfreq(NM)[:, None]
     g = np.real(np.fft.ifft2(f*np.exp(-2*np.pi**2*((fx*sx)**2+(fy*sy)**2)))); return g/g.std()
-BRUSH = .022*smooth(14, .4)+.013*rng0.standard_normal((NM, NM))+.026*smooth(26, 26); SCR = smooth(9, .35) > 3.1; CHIP = smooth(1.6, 1.6)
+BRUSH = .009*smooth(48, 48)      # 매끈한 도장: 픽셀 잡음·흠집·마모 없이 아주 넓은 명암만
 def paint(st, W, H, poly, seed):
     yy, xx = np.mgrid[0:H, 0:W]+.5; d = np.full((H, W), 1e9); n = len(poly)
     for i in range(n):
@@ -26,9 +26,11 @@ def paint(st, W, H, poly, seed):
     ox, oy = rng.integers(0, NM, 2); g = np.ix_((np.arange(H)+oy) % NM, (np.arange(W)+ox) % NM); lt = st == 'l'
     v = (1+BRUSH[g])*np.linspace(1.03, .955, H)[:, None]
     def line(h, p, a, b):
-        dk, hi = (.70, 1.06) if lt else (.6, 1.15)
-        if h: v[p, a:b] *= dk; v[min(p+1, H-1), a:b] *= hi
-        else: v[a:b, p] *= dk; v[a:b, min(p+1, W-1)] *= hi
+        dk, hi = (.76, 1.05) if lt else (.68, 1.1)      # 부드러운 홈: 가운데 어둡고 양옆으로 번진다
+        for o, k in ((-1, (1+dk)/2*1.04), (0, dk), (1, hi)):
+            k = min(k, 1) if o < 0 else k
+            if h: v[min(max(p+o, 0), H-1), a:b] *= k
+            else: v[a:b, min(max(p+o, 0), W-1)] *= k
     if min(W, H) >= 20:
         if W >= H*1.3 or (W >= H and rng.random() < .5):
             p = int(W*rng.uniform(.28, .72)); line(0, p, 0, H)
@@ -38,14 +40,19 @@ def paint(st, W, H, poly, seed):
             if W > 36: line(0, int(W*rng.uniform(.3, .7)), *((0, p) if rng.random() < .5 else (p, H)))
         for x in (4, W-6):
             for y in (4, H-6):
-                if d[y, x] > 3: v[y:y+2, x:x+2] *= .62; v[min(y+2, H-1), x:x+2] *= 1.1
+                if d[y, x] > 3: v[y:y+2, x:x+2] *= .8; v[y, x] *= .9; v[min(y+2, H-1), x:x+2] *= 1.06
         if W > 40 and H > 30 and rng.random() < .28:
             x, y = int(rng.uniform(.12, .55)*W), int(rng.uniform(.15, .6)*H)
             if d[min(y+9, H-1), min(x+13, W-1)] > 4 and d[y, x] > 4:
-                for k in range(3): v[y+4*k:y+4*k+2, x:x+13] *= .62
+                for k in range(3): v[y+4*k:y+4*k+2, x:x+13] *= .66; v[y+4*k+2, x:x+13] *= 1.06
+        if W > 60 and H > 46 and rng.random() < .4:      # 정비 해치: 작은 홈 사각형 + 네 귀퉁이 나사
+            w_, h_ = int(W*rng.uniform(.22, .32)), int(H*rng.uniform(.22, .32)); x, y = int(rng.uniform(.55, .9)*W)-w_, int(rng.uniform(.55, .9)*H)-h_
+            if d[y, x] > 5 and d[y+h_, x+w_] > 5:
+                for yy_ in (y, y+h_): v[yy_, x:x+w_+1] *= .8; v[min(yy_+1, H-1), x:x+w_+1] *= 1.04
+                for xx_ in (x, x+w_): v[y:y+h_+1, xx_] *= .8; v[y:y+h_+1, min(xx_+1, W-1)] *= 1.04
+                for xx_, yy_ in ((x+2, y+2), (x+w_-3, y+2), (x+2, y+h_-3), (x+w_-3, y+h_-3)): v[yy_:yy_+2, xx_:xx_+2] *= .85
     e1, e2 = (1.07, .92) if lt else (1.14, .95)
-    if min(W, H) > 5: v[d < 1.2] *= e1; v[(d >= 1.2) & (d < 2.4)] *= e2
-    k = ((d < 2.2) & (CHIP[g] > 1.55)) | (SCR[g] & (min(W, H) > 12)); v = np.where(k, v*(.88 if lt else 1.18), v)
+    if min(W, H) > 5: v *= 1+(e1-1)*np.exp(-(np.maximum(d, 0)/1.1)**2)+(e2-1)*np.exp(-((d-2.)/.9)**2)      # 둥근 모서리: 계단 없이 번지는 하이라이트
     return np.dstack([np.clip(v/HEAD[st], 0, 1)*255, mask*255.])
 def png(path, a):
     a = np.clip(a, 0, 255).astype(np.uint8); h, w, c = a.shape; raw = b''.join(b'\0'+a[i].tobytes() for i in range(h)); import struct

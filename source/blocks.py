@@ -1,7 +1,7 @@
 # 건다리움 블록 모드 자원 생성: blender -b --python blocks.py -- <출력(jar 내용) 폴더> <미리보기.png>
 import sys, os, json, shutil, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import textures as T
-out, prev = [os.path.abspath(a) for a in sys.argv[sys.argv.index('--')+1:][:2]]; ID = 'nu_blocks'; N = 64
+out, prev = [os.path.abspath(a) for a in sys.argv[sys.argv.index('--')+1:][:2]]; ID = 'nu_blocks'; N = 128
 COL = [('nu_white','ν 화이트','Nu White','E2E3DE'),('nu_navy','ν 네이비','Nu Navy','191F31'),('gundam_yellow','건담 옐로','Gundam Yellow','E5B32B'),('gundam_red','건담 레드','Gundam Red','B92A37'),('gundam_blue','건담 블루','Gundam Blue','2C55A8'),
  ('frame_gray','프레임 그레이','Frame Gray','565B62'),('joint_black','조인트 블랙','Joint Black','24272C'),('silver','실버','Silver','9DA3AA'),('char_red','샤아 레드','Char Red','D4525A'),('sazabi_crimson','사자비 크림슨','Sazabi Crimson','A31420'),
  ('zaku_green','자쿠 그린','Zaku Green','5E7F52'),('zeon_dark_green','지온 다크 그린','Zeon Dark Green','2F4636'),('gouf_blue','구프 블루','Gouf Blue','3F6FA3'),('titans_navy','티탄즈 네이비','Titans Navy','262C55'),('hyaku_gold','백식 골드','Hyaku Shiki Gold','D9A02E'),
@@ -12,31 +12,37 @@ rgb = lambda h: np.array([int(h[i:i+2], 16) for i in (0, 2, 4)], float)
 def noise(rng, sx, sy):
     f = np.fft.fft2(rng.standard_normal((N, N))); fx = np.fft.fftfreq(N)[None]; fy = np.fft.fftfreq(N)[:, None]
     g = np.real(np.fft.ifft2(f*np.exp(-2*np.pi**2*((fx*sx)**2+(fy*sy)**2)))); return g/g.std()
-def tex(h, kind, seed):
-    rng = np.random.default_rng(seed); c = rgb(h); lum = c.mean()/255; hi = 1.10 if lum > .6 else 1.28 if lum > .2 else 1.75; lo = .64 if lum > .2 else .5
-    v = 1+.02*noise(rng, 7, .35)+.014*rng.standard_normal((N, N))+.02*noise(rng, 8, 8); yy, xx = np.mgrid[0:N, 0:N]
-    def box(x0, y0, x1, y1, up=True):        # 도드라진 / 들어간 판
-        a, b = (hi, lo) if up else (lo, hi); v[y0:y1, x0] *= a; v[y0, x0:x1] *= a; v[y0:y1, x1-1] *= b; v[y1-1, x0:x1] *= b
-    def rivet(x, y): v[y:y+2, x:x+2] *= lo; v[y+2, x:x+2] *= hi
-    glow = np.zeros((N, N, 1))
-    if kind == 'psycho':      # 유니콘·밴시의 사이코 프레임과 같은 칠 (ms_export.py paint 'f': 가운데가 밝고 가장자리 한 줄이 어둡다, 무늬 없음)
-        d = np.minimum.reduce([xx+.5, yy+.5, N-.5-xx, N-.5-yy]); v = .86+.14*np.clip(d/d.max(), 0, 1); v[d < 1.2] *= .9; return np.clip(c*v[..., None], 0, 255)
-    if kind == 'frame':
-        d = np.minimum.reduce([np.abs((xx+yy) % 32-16), np.abs((xx-yy) % 32-16)]); g = np.clip(1-d/3.2, 0, 1)[..., None]
-        img = rgb('1B1D24')*v[..., None]*(1-g)+(c*.75+255*.25*g)*g; return np.clip(img, 0, 255)
-    box(0, 0, N, N)
+def tex(h, kind, seed):      # 128px 매끈한 도장: 픽셀 잡음 없이 부드러운 홈·둥근 나사·번지는 모서리
+    rng = np.random.default_rng(seed); c = rgb(h); lum = c.mean()/255; yy, xx = np.mgrid[0:N, 0:N]+.5; S = N/64
+    hi = .07 if lum > .6 else .16 if lum > .2 else .5; lo = .30 if lum > .2 else .42
+    v = 1.035-.07*yy/N+.008*noise(rng, 40, 40)
+    def groove(p, a, b, hor, w=.9*S):      # 홈 한 줄: 가운데 어둡고 아래/오른쪽이 살짝 밝다
+        s = (yy if hor else xx)-p; t = xx if hor else yy; m = np.clip(t-a, 0, 1)*np.clip(b-t, 0, 1)
+        v[:] *= 1+m*(-lo*np.exp(-(s/w)**2)+hi*np.exp(-((s-1.8*S)/w)**2))
+    def rect(x0, y0, x1, y1, up=True, k=1.):      # 판 테두리 (도드라짐 / 들어감)
+        sg = 1 if up else -1; e = 1.4*S
+        v[:] *= 1+k*sg*(hi*np.exp(-np.abs(yy-y0)/e)*((xx > x0) & (xx < x1))+hi*np.exp(-np.abs(xx-x0)/e)*((yy > y0) & (yy < y1))
+                        -lo*.6*np.exp(-np.abs(y1-yy)/e)*((xx > x0) & (xx < x1))-lo*.6*np.exp(-np.abs(x1-xx)/e)*((yy > y0) & (yy < y1)))
+    def rivet(x, y, r=1.6*S):      # 둥근 나사: 위왼쪽 밝고 아래오른쪽 어둡다, 바깥 그림자 고리
+        dx, dy = (xx-x)/r, (yy-y)/r; q = np.hypot(dx, dy); m = np.clip((1-q)*r, 0, 1)
+        v[:] *= (1-m*(.12+.18*(dx+dy)/1.4))*(1-.25*np.exp(-((q-1.1)*r/(.7*S))**2))
+    if kind == 'psycho':      # 유니콘·밴시의 사이코 프레임과 같은 칠 (ms_export.py paint 'f'): 가운데가 밝고 가장자리가 부드럽게 어둡다
+        d = np.minimum.reduce([xx, yy, N-xx, N-yy]); v = .86+.14*np.clip(d/d.max(), 0, 1)**.8; v *= 1-.1*np.exp(-d/(1.2*S)); return np.clip(c*v[..., None], 0, 255)
+    rect(0, 0, N, N)
+    mk = np.zeros((N, N))
     if kind == 'armor':
-        v[0:27, 36] *= lo; v[0:27, 37] *= hi; v[27, 0:N] *= lo; v[28, 0:N] *= hi; v[27:N, 22] *= lo; v[27:N, 23] *= hi
-        for x, y in ((4, 4), (30, 4), (41, 4), (58, 4), (4, 57), (16, 57), (27, 57), (58, 57)): rivet(x, y)
-        for k in range(3): v[40+4*k:42+4*k, 42:56] *= lo; v[42+4*k, 42:56] *= hi
-        mk = np.zeros((N, N), bool); mk[14, 7:17] = mk[16, 7:13] = True
-    else:                                    # 방열구
-        box(7, 9, 57, 55, False); v[10:54, 8:56] *= .8
-        for k in range(5): y = 13+8*k; v[y:y+4, 11:53] *= .38 if lum > .2 else .5; v[y+4, 11:53] *= hi; v[y+5:y+7, 11:53] *= 1.08
-        for x, y in ((3, 3), (59, 3), (3, 58), (59, 58)): rivet(x, y)
-        mk = np.zeros((N, N), bool)
-    chip = (noise(rng, 1.2, 1.2) > 2.0) & ((xx < 2) | (yy < 2) | (xx > N-3) | (yy > N-3)); img = c*v[..., None]
-    img[chip] = img[chip]*.55+np.array([158, 162, 168.])*.45; img[mk] = (176, 52, 58) if lum > .45 else (200, 204, 210)
+        groove(36*S, 0, 27*S, False); groove(27*S, 0, N, True); groove(22*S, 27*S, N, False); groove(48*S, 0, 27*S, False); groove(12*S, 36*S, 48*S, True)
+        for x, y in ((4, 4), (31, 4), (41, 4), (59, 4), (4, 59), (17, 59), (27, 59), (59, 59), (41, 23), (59, 23)): rivet(x*S, y*S)
+        for k in range(3): x0, x1, y = 42*S, 56*S, (41+4.5*k)*S; groove(y, x0, x1, True, .8*S)
+        rect(28*S, 33*S, 58*S, 37*S, False, .6)      # 가는 정비 해치
+        m = np.clip(.8*S-np.abs(yy-15*S), 0, 1)*np.clip(xx-7*S, 0, 1)*np.clip(17*S-xx, 0, 1); m2 = np.clip(.8*S-np.abs(yy-18*S), 0, 1)*np.clip(xx-7*S, 0, 1)*np.clip(13*S-xx, 0, 1); mk = np.maximum(m, m2)
+    else:                                    # 방열구: 들어간 틀 안의 둥근 슬릿 5줄
+        rect(7*S, 9*S, 57*S, 55*S, False); inner = np.clip(xx-8*S, 0, 1)*np.clip(56*S-xx, 0, 1)*np.clip(yy-10*S, 0, 1)*np.clip(54*S-yy, 0, 1); v *= 1-.18*inner
+        for k in range(5):
+            y0 = (13+8*k)*S; t = (yy-y0)/(4*S); m = np.clip(yy-y0, 0, 1)*np.clip(y0+4*S-yy, 0, 1)*np.clip(xx-11*S, 0, 1)*np.clip(53*S-xx, 0, 1)
+            v *= 1-m*((.55 if lum > .2 else .45)*(1-.5*t)); v *= 1+hi*np.exp(-((yy-y0-4.8*S)/(.8*S))**2)*np.clip(xx-11*S, 0, 1)*np.clip(53*S-xx, 0, 1)
+        for x, y in ((3.5, 3.5), (60.5, 3.5), (3.5, 60.5), (60.5, 60.5)): rivet(x*S, y*S)
+    img = c*v[..., None]; mc = np.array((176, 52, 58.) if lum > .45 else (200, 204, 210.)); img = img*(1-mk[..., None])+mc*mk[..., None]
     return np.clip(img, 0, 255)
 shutil.rmtree(out, ignore_errors=True)
 def w(p, o):
@@ -74,26 +80,45 @@ for u in units:      # 아이콘은 블록 아틀라스에 둔다 (아이템 아
     ko[f'item.{ID}.{n}'] = u['ko']; en[f'item.{ID}.{n}'] = u['en'].title(); lu.append({'id': i, 'lore': [u['en'], f"{u['u']} / {u['h']:g}m"]+[f'변신: {x}' for x in [u.get('tf')] if x]+['합체 기체']*bool(u.get('cb'))+[f'{nm}: 대미지 {stats.damage(u, k)}' for k, nm in u['w']]+[f'체력: {stats.hp(u)}']+['우클릭: 앞쪽에 소환']})
 ko[f'itemGroup.{ID}.units'] = '건담 기체'; en[f'itemGroup.{ID}.units'] = 'Gundam Mobile Suits'; ko[f'message.{ID}.no_datapack'] = '이 월드에 nu_gundam_datapack 이 없어서 소환할 수 없습니다'; en[f'message.{ID}.no_datapack'] = 'nu_gundam_datapack is not installed in this world'
 # ---------- 제작 재료 (탭 "건담 재료"). 기체 키트 제작법(kits.py -> 모드 data)과 베드락이 같은 목록을 쓴다 ----------
-def mat_tex(kind, core=None):      # 16x16 RGBA 픽셀 그림
-    a = np.zeros((16, 16, 4)); P = lambda x0, y0, x1, y1, c, al=255: a.__setitem__((slice(y0, y1), slice(x0, x1)), list(c)+[al])
-    if kind == 'alloy':          # 주괴 모양, 푸른빛 은색
-        for y in range(5, 12): P(2+(11-y)//2, y, 14-(11-y)//2, y+1, (150, 164, 182))
-        P(4, 5, 12, 6, (214, 226, 240)); P(3, 6, 4, 9, (196, 208, 224)); P(2, 11, 14, 12, (92, 102, 118)); P(13, 7, 14, 11, (112, 124, 142)); P(6, 8, 10, 9, (186, 200, 218)); P(7, 7, 8, 8, (240, 246, 255))
-    elif kind == 'plate':        # 패널 선과 리벳이 있는 흰 장갑판
-        P(2, 2, 14, 14, (206, 210, 214)); P(2, 2, 14, 3, (240, 242, 244)); P(2, 2, 3, 14, (232, 234, 238)); P(2, 13, 14, 14, (122, 128, 136)); P(13, 2, 14, 14, (142, 148, 156))
-        P(8, 3, 9, 8, (150, 156, 164)); P(3, 8, 13, 9, (150, 156, 164)); P(6, 9, 7, 13, (150, 156, 164))
-        for x, y in ((4, 4), (11, 4), (4, 11), (11, 11)): P(x, y, x+1, y+1, (110, 116, 124))
-        P(9, 10, 12, 11, (196, 52, 58))
-    elif kind == 'frame':        # 회색 뼈대와 관절
-        g, d, j = (112, 118, 126), (60, 64, 72), (180, 186, 194)
-        P(3, 1, 6, 15, g); P(10, 1, 13, 15, g); P(5, 4, 11, 6, g); P(5, 10, 11, 12, g); P(3, 1, 4, 15, d); P(10, 1, 11, 15, d)
-        for x, y in ((3, 3), (10, 3), (3, 11), (10, 11)): P(x, y, x+3, y+2, j)
-        P(7, 6, 9, 10, d)
-    else:                        # 핵융합로: 원통 몸체 + 등급 색 노심
-        yy, xx = np.mgrid[0:16, 0:16]; r = np.hypot(xx-7.5, yy-7.5); body = r < 7; a[body] = [70, 74, 84, 255]; a[(r < 7) & (r >= 6)] = [130, 136, 146, 255]
-        c = np.array(core, float); m = r < 4.2; a[m, :3] = c*(0.75+0.25*np.clip(1-r[m]/4.2, 0, 1))[:, None]+40*np.clip(1-r[m]/2, 0, 1)[:, None]; a[m, 3] = 255
-        for k in range(4): x, y = [(7, 1), (7, 13), (1, 7), (13, 7)][k]; P(x, y, x+2, y+2, (180, 186, 194))
-    return np.clip(a, 0, 255)
+def mat_tex(kind, core=None):      # 64x64 매끈한 그림: 16칸 좌표로 그리고 4배 초과 표본으로 가장자리를 부드럽게
+    R, SS = 64, 4; H = R*SS; V, U = (np.mgrid[0:H, 0:H]+.5)*16/H; rgbA = np.zeros((H, H, 3)); al = np.zeros((H, H))
+    def put(m, col): m = m.astype(bool); rgbA[m] = (col[m] if np.ndim(col) == 3 else np.asarray(col, float)); al[m] = 1
+    def poly(pts):      # 볼록 다각형 안쪽
+        p_ = np.ones((H, H), bool); q_ = np.ones((H, H), bool); n = len(pts)
+        for i in range(n):
+            (x0, y0), (x1, y1) = pts[i], pts[(i+1) % n]; c_ = (x1-x0)*(V-y0)-(y1-y0)*(U-x0); p_ &= c_ >= 0; q_ &= c_ <= 0
+        return p_ | q_
+    rr = lambda x0, y0, x1, y1, r: np.hypot(np.maximum(np.maximum(x0+r-U, U-(x1-r)), 0), np.maximum(np.maximum(y0+r-V, V-(y1-r)), 0)) <= r      # 둥근 사각형
+    sh = lambda col, f: np.clip(np.asarray(col, float)*f[..., None], 0, 255)      # 명암 배율 f 를 곱한 색 면
+    def dome(x, y, r, col):      # 둥근 볼트/관절: 구 모양 빛
+        dx, dy = (U-x)/r, (V-y)/r; q = dx*dx+dy*dy; put(q <= 1, sh(col, .78+.5*np.clip(np.sqrt(np.clip(1-q, 0, 1))*.6-(dx+dy)*.28, 0, 1)))
+    if kind == 'alloy':          # 주괴: 윗면·앞면·옆면, 대각선 반사광
+        put(poly([(2, 12.6), (14, 12.6), (12.4, 7.4), (3.6, 7.4)]), sh((150, 164, 184), 1.08-.28*(V-7.4)/5.2+.32*np.exp(-((U*.8+V*.5-12.2)/.7)**2)))
+        put(poly([(3.6, 7.4), (12.4, 7.4), (11, 4.6), (5, 4.6)]), sh((206, 220, 238), 1.06-.1*(7.4-V)/2.8+.2*np.exp(-((U-6.5)/1.2)**2)))
+        put(poly([(12.4, 7.4), (14, 12.6), (14.6, 12.6), (12.9, 7.4)]) & (U > 12.3), sh((104, 116, 136), 1-.2*(V-7.4)/5.2))
+        put((np.abs(V-7.4) < .12) & (U > 3.6) & (U < 12.4), (236, 244, 255))      # 윗모서리 반짝임
+        put(rr(6, 9.2, 10, 10.8, .5), sh((128, 142, 162), 1-.15*(V-9.2)))      # 새긴 각인
+    elif kind == 'plate':        # 둥근 모서리 장갑판: 빛 받는 경사, 부드러운 홈, 둥근 리벳, 붉은 표식
+        b = rr(1.6, 1.6, 14.4, 14.4, 1.3); d = np.minimum.reduce([U-1.6, V-1.6, 14.4-U, 14.4-V])
+        f = 1.02-.08*(V-1.6)/12.8+.14*np.exp(-d/.5)*((U+V) < 16)-.22*np.exp(-d/.5)*((U+V) >= 16); put(b, sh((210, 214, 220), f))
+        for (x0, y0, x1, y1) in ((8.2, 2.6, 8.6, 8), (2.6, 8, 13.4, 8.4), (6, 8.4, 6.4, 13.4)): put(rr(x0, y0, x1, y1, .2), sh((132, 138, 148), 1+0*U)); put(rr(x0+.15, y0+.15, x1+.35, y1+.35, .2) & ~rr(x0, y0, x1, y1, .2) & b, sh((232, 236, 240), 1+0*U))
+        for x, y in ((4, 4), (12, 4), (4, 12), (12, 12)): dome(x, y, .7, (150, 156, 166))
+        put(rr(9.2, 10, 12.4, 11, .45), sh((206, 58, 64), 1.08-.2*(V-10)))
+        for k in range(3): put(rr(9.4, 3+1.1*k, 12.6, 3.5+1.1*k, .25), sh((96, 102, 112), 1+0*U))      # 방열 슬릿
+    elif kind == 'frame':        # 원통 뼈대와 구 관절
+        for x0 in (3, 10): put(rr(x0, 1.2, x0+3, 14.8, 1.4), sh((120, 126, 136), .62+.55*np.clip(np.cos((U-x0-1.1)/1.5*1.4), 0, 1)))
+        for y0 in (4, 10): put(rr(5.5, y0, 10.5, y0+2, .9), sh((108, 114, 124), .7+.45*np.clip(np.cos((V-y0-.8)/1.0*1.4), 0, 1)))
+        put(rr(6.8, 6, 9.2, 10, .6), sh((58, 62, 70), .8+.4*np.clip(np.cos((U-7.7)/1.2*1.4), 0, 1)))
+        for x, y in ((4.5, 4), (11.5, 4), (4.5, 12), (11.5, 12)): dome(x, y, 1.45, (186, 192, 202))
+    else:                        # 핵융합로: 금속 고리, 냉각 핀, 등급 색으로 빛나는 노심
+        r = np.hypot(U-8, V-8); ang = np.arctan2(V-8, U-8); lt = 1-.22*((U-8)+(V-8))/7
+        put(r <= 7.2, sh((150, 156, 168), lt*(.8+.35*np.exp(-((r-6.5)/.45)**2))))
+        put((r <= 6.1) & (r > 4.3), sh((62, 66, 76), lt*(.85+.3*(np.cos(ang*12) > .6))))      # 냉각 핀 12장
+        put((r <= 4.5) & (r > 4.1), sh((196, 202, 212), lt))
+        c = np.asarray(core, float); g = np.clip(1-r/4.1, 0, 1); put(r <= 4.1, np.clip(c*(.55+.45*g)[..., None]+255*(g**3*.8)[..., None], 0, 255))
+        for k in range(4): x, y = 8+6.7*np.cos(k*np.pi/2+np.pi/4), 8+6.7*np.sin(k*np.pi/2+np.pi/4); dome(x, y, .55, (196, 202, 212))
+    w_ = al.reshape(R, SS, R, SS); A = w_.mean((1, 3)); C = (rgbA*al[..., None]).reshape(R, SS, R, SS, 3).sum((1, 3))/np.maximum(w_.sum((1, 3)), 1e-6)[..., None]
+    return np.clip(np.dstack([C, A*255]), 0, 255)
 RX = [('copper_block', '구리 블록', (232, 122, 72)), ('iron_block', '철 블록', (236, 240, 248)), ('gold_block', '금 블록', (255, 206, 64)), ('diamond', '다이아몬드', (90, 232, 226)), ('netherite_ingot', '네더라이트 주괴', (178, 96, 236))]
 MAT = [dict(id='gundarium_alloy', ko='건다리움 합금', en='Gundarium Alloy', img=mat_tex('alloy'), pattern=['ICI', 'CRC', 'ICI'], key=dict(I='minecraft:iron_ingot', C='minecraft:copper_ingot', R='minecraft:redstone'), count=4),
        dict(id='armor_plate', ko='건다리움 장갑판', en='Gundarium Armor Plate', img=mat_tex('plate'), pattern=['AA', 'AA'], key=dict(A=f'{ID}:gundarium_alloy'), count=3),

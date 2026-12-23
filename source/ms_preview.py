@@ -7,10 +7,10 @@ import model as M, transform as TR, classes as CLX, copy
 from mathutils import Matrix, Vector
 a = sys.argv[sys.argv.index('--')+1:]; rp, metad, out, uni, *ids = a; pz = 'stand'
 if '--pose' in ids: i = ids.index('--pose'); pz = ids[i+1]; del ids[i:i+2]
-TF_ = float(os.environ.get('OPEN', 1)); ICON = '--icon' in ids; ids = [i for i in ids if i != '--icon']
+TF_ = float(os.environ.get('OPEN', 1)); ICON = '--icon' in ids; BUST = '--bust' in ids; ids = [i for i in ids if i not in ('--icon', '--bust')]      # --bust: 기체마다 머리 쪽을 크게, 상체까지 보이게 한 장 (<출력>/<id>.png)
 rp, metad, out = map(os.path.abspath, (rp, metad, out)); A = rp+'/assets/ms'; meta = json.load(open(f'{metad}/{uni}.json', encoding='utf8')); fm_ = f'{metad}/_forms_{uni}.json'; ids = ids or list(meta); meta.update(json.load(open(fm_, encoding='utf8')) if os.path.exists(fm_) else {}); Q = 23.4/16
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; r = sc.render; r.engine = [e.identifier for e in r.bl_rna.properties['engine'].enum_items if 'EEVEE' in e.identifier][0]; sc.eevee.taa_render_samples = 8
-W, H = (128, 128) if ICON else (460, 300) if uni == 'sh' else (300, 380); S_ = float(os.environ.get('SCALE', 1)); W, H = (W, H) if ICON else (int(W*S_), int(H*S_)); r.film_transparent = ICON; r.resolution_x, r.resolution_y = W, H; sc.view_settings.view_transform = 'Standard'
+W, H = (128, 128) if ICON else (960, 1200) if BUST else (460, 300) if uni == 'sh' else (300, 380); S_ = float(os.environ.get('SCALE', 1)); W, H = (W, H) if ICON or BUST else (int(W*S_), int(H*S_)); sc.eevee.taa_render_samples = 64 if BUST else 8; r.film_transparent = ICON; r.resolution_x, r.resolution_y = W, H; sc.view_settings.view_transform = 'Standard'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .66, .72, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .75
 for e, rx, rz in ((2.6, 50, -35), (1.2, 60, 150)): l = bpy.data.lights.new('s', 'SUN'); l.energy = e; o = bpy.data.objects.new('s', l); o.rotation_euler = np.radians([rx, 0, rz]); sc.collection.objects.link(o)
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'
@@ -68,6 +68,17 @@ for id in ids:
     bpy.context.view_layer.update(); P = np.array([o.matrix_world@Vector(c) for o in obs for c in o.bound_box]); lo, hi = P.min(0), P.max(0); size = max(hi[2]-lo[2], (hi[0]-lo[0])*H/W*.98, 22)*1.04; c = Vector(((lo[0]+hi[0])/2, 0, (lo[2]+hi[2])/2)); cam.data.ortho_scale = size
     if os.environ.get('ZOOM'): fy, fr = map(float, os.environ['ZOOM'].split(',')); c = Vector((c[0], 0, lo[2]+(hi[2]-lo[2])*fy)); cam.data.ortho_scale = size*fr      # 확인용 확대: ZOOM=높이비율,배율
     if u.get('ship') and not ICON: Vs = [o.matrix_world@v.co for o in obs for v in o.data.vertices]; c = (lo+hi)/2; c = Vector(c)
+    if BUST:      # 머리를 위쪽 1/4 에 두고 허리까지: 비스듬한 정면, 살짝 아래에서
+        Hh = hi[2]-lo[2]; top = hi[2]
+        if not u.get('ship'):
+            hd = [o for o in obs if o.name.split('.')[0] == 'head']
+            if hd: top = (max((o.matrix_world@Vector(b))[2] for o in hd for b in o.bound_box))
+            span = (top-lo[2])*.58; c = Vector(((lo[0]+hi[0])/2, 0, top-span*.47)); cam.data.ortho_scale = span*1.08; x, e = np.radians(-30), np.radians(-3)
+        else: cam.data.ortho_scale = size*.9; x, e = np.radians(-50), np.radians(22)
+        cam.location = c+Vector((np.sin(x)*np.cos(e), -np.cos(x)*np.cos(e), np.sin(e)))*80; cam.rotation_euler = (c-cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.clip_end = 300
+        r.image_settings.file_format = 'PNG'; r.filepath = f'{out}/{id}.png'; bpy.ops.render.render(write_still=True)
+        for o in obs: me = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
+        continue
     if ICON:
         hd = [o for o in obs if o.name.split('.')[0] == 'head' and not u.get('ship')] or obs
         for o in obs: o.hide_render = o not in hd
@@ -86,7 +97,7 @@ for id in ids:
         r.filepath = f'{out}/_t_{uni}.png'; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(r.filepath); im.append(np.array(i.pixels[:]).reshape(H, W, 4)); bpy.data.images.remove(i)
     g = np.concatenate(im, 1); g[:, -2:] = 0; g[:2] = 0; cells.append(g)
     for o in obs: me = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
-if ICON: print('PV icon', uni, len(ids)); sys.exit()
+if ICON or BUST: print('PV', 'bust' if BUST else 'icon', uni, len(ids)); sys.exit()
 os.remove(f'{out}/_t_{uni}.png')
 for k in range(0, len(cells), 8):
     g = cells[k:k+8]; n = min(4, len(g)); g += [np.full_like(g[0], .7)]*(-len(g) % n); rows = [np.concatenate(g[i:i+n], 1) for i in range(0, len(g), n)]; img = np.concatenate(rows[::-1], 0); h, w_ = img.shape[:2]; o = bpy.data.images.new('o', w_, h); o.pixels = img.astype('f4').ravel(); o.file_format = 'PNG'; o.save(filepath=f'{out}/ms_{uni}_{"" if len(ids) == len(meta) else "sel_"}{k//8+1}{"" if pz == "stand" else "_"+pz.replace(":", "_").replace(".", "")}.png'); print('PV', k, ids[k:k+8])

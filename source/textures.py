@@ -18,27 +18,25 @@ def make(name,seed):
         v=smooth(rng,5,5)*.06+1; a=base*v[...,None]; a+=np.clip(v-1.02,0,1)[...,None]*700; return a,np.zeros((N,N))
     lum=base.mean()/255; amp={'dark':.7}.get(name,1.0)
     # 헤어라인 + 미세 입자 + 얼룩
-    v=1+amp*(.020*smooth(rng,9,.35)+.016*rng.standard_normal((N,N))+.028*smooth(rng,14,14)); h=np.zeros((N,N)); chip=np.zeros((N,N))
+    v=1+amp*.010*smooth(rng,40,40); h=np.zeros((N,N)); chip=np.zeros((N,N))
     def line(x0,y0,x1,y1):
         ys=np.arange(min(y0,y1),max(y0,y1)+1)%N; xs=np.arange(min(x0,x1),max(x0,x1)+1)%N
-        hor=y0==y1; v[np.ix_(ys,xs)]*=.66 if lum>.3 else .58; h[np.ix_(ys,xs)]=-1
+        hor=y0==y1; v[np.ix_(ys,xs)]*=.74 if lum>.3 else .66; h[np.ix_(ys,xs)]=-1
         o=(ys+1)%N if hor else ys; p=xs if hor else (xs+1)%N
-        v[np.ix_(o,p)]*=1.09 if lum>.3 else 1.35                     # 모서리 하이라이트
+        v[np.ix_(o,p)]*=1.06 if lum>.3 else 1.22                     # 모서리 하이라이트
         sel=rng.random((len(o),len(p)))<.10; chip[np.ix_(o,p)]+=sel     # 모서리 마모
     if name in('white','navy','frame','silver','crimson','darkred','black'):
         # 불규칙 패널 분할
         line(0,0,127,0); line(0,64,127,64); line(0,0,0,63); line(72,0,72,64); line(40,64,40,127); line(100,64,100,127)
         line(72,36,127,36); line(0,96,40,96); line(22,20,50,20); line(22,20,22,40); line(60,84,60,104); line(60,104,84,104)
         for (x,y) in((5,5),(66,5),(5,58),(66,58),(78,6),(122,6),(78,42),(122,58),(6,70),(34,70),(6,121),(34,121),(46,70),(94,121),(106,70),(122,121)):
-            v[y:y+2,x:x+2]*=.72; v[y+2,x:x+2]*=1.1; h[y:y+2,x:x+2]=-.6
+            v[y:y+2,x:x+2]*=.8; v[y+2,x:x+2]*=1.06; h[y:y+2,x:x+2]=-.6
         for k in range(4): v[46+4*k:48+4*k,84:104]*=.7; h[46+4*k:48+4*k,84:104]=-.7   # 방열 슬릿
     elif name in('yellow','red'):
         line(0,0,127,0); line(0,64,127,64); line(32,0,32,127); line(96,0,96,127)
     else: line(0,0,127,0); line(0,32,127,32); line(0,64,127,64); line(0,96,127,96)
     a=base*v[...,None]
-    scr=(smooth(rng,7,.3)>3.0)                                       # 잔흠집
-    metal=np.array([150,154,160.]); k=np.clip(chip+scr*.5,0,1)[...,None]*(.45 if lum<.6 else .30)
-    return a*(1-k)+metal*k,h
+    return a,h      # 매끈한 도장 (흠집·마모 없음)
 def build(outdir):
     for i,n in enumerate(PAL):
         a,h=make(n,93+i); png(f'{outdir}/{n}.png',a); 

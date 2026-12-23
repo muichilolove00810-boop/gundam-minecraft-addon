@@ -25,7 +25,7 @@ NM = 512; rng0 = np.random.default_rng(93)
 def smooth(sx, sy):
     f = np.fft.fft2(rng0.standard_normal((NM, NM))); fx = np.fft.fftfreq(NM)[None]; fy = np.fft.fftfreq(NM)[:, None]
     g = np.real(np.fft.ifft2(f*np.exp(-2*np.pi**2*((fx*sx)**2+(fy*sy)**2)))); return g/g.std()
-BRUSH = .022*smooth(14, .4)+.013*rng0.standard_normal((NM, NM))+.026*smooth(26, 26); SCR = smooth(9, .35) > 3.1; CHIP = smooth(1.6, 1.6)
+BRUSH = .009*smooth(48, 48)      # 매끈한 도장: 픽셀 잡음·흠집·마모 없이 아주 넓은 명암만 (ms_export.py 와 같다)
 L0 = np.array([.2, 1, -.7]); L0 /= np.linalg.norm(L0); L1 = np.array([-.2, 1, .7]); L1 /= np.linalg.norm(L1)
 lit = lambda n: min(1, .4+.6*(max(0, n@L0)+max(0, n@L1)))
 def shade(n):       # 게임은 법선을 6방향으로 뭉뚱그리므로 실제 경사와의 차이를 텍스처에 굽는다
@@ -46,9 +46,10 @@ def paint(col, W, H, poly, sh, part):
     ox, oy = rng.integers(0, NM, 2); ix = (np.arange(W)+ox) % NM; iy = (np.arange(H)+oy) % NM; g = np.ix_(iy, ix)
     v = (1+BRUSH[g])*sh*np.linspace(1.03, .955, H)[:, None]
     def line(h, p, a, b):
-        dk, hi = (.60, 1.08) if lum > .35 else (.55, 1.4)
-        if h: v[p, a:b] *= dk; v[min(p+1, H-1), a:b] *= hi
-        else: v[a:b, p] *= dk; v[a:b, min(p+1, W-1)] *= hi
+        dk, hi = (.68, 1.06) if lum > .35 else (.62, 1.25)      # 부드러운 홈: 가운데 어둡고 양옆으로 번진다
+        for o, k in ((-1, min(1, (1+dk)/2*1.04)), (0, dk), (1, hi)):
+            if h: v[min(max(p+o, 0), H-1), a:b] *= k
+            else: v[a:b, min(max(p+o, 0), W-1)] *= k
     big = min(W, H) >= 22 and col not in ('dark', 'maroon', 'hose')
     if big:
         if W >= H*1.3 or (W >= H and rng.random() < .5):
@@ -59,15 +60,14 @@ def paint(col, W, H, poly, sh, part):
             if W > 40: q = int(W*rng.uniform(.3, .7)); line(0, q, *((0, p) if rng.random() < .5 else (p, H)))
         for x in (5, W-7):
             for y in (5, H-7):
-                if d[y, x] > 4: v[y:y+2, x:x+2] *= .62; v[min(y+2, H-1), x:x+2] *= 1.12
+                if d[y, x] > 4: v[y:y+2, x:x+2] *= .8; v[y, x] *= .9; v[min(y+2, H-1), x:x+2] *= 1.06
         if W > 46 and H > 34 and rng.random() < .55:      # 방열 슬릿
             x, y = int(rng.uniform(.12, .55)*W), int(rng.uniform(.15, .6)*H)
             if d[min(y+9, H-1), min(x+15, W-1)] > 4 and d[y, x] > 4:
-                for k in range(3): v[y+4*k:y+4*k+2, x:x+15] *= .62
+                for k in range(3): v[y+4*k:y+4*k+2, x:x+15] *= .66; v[y+4*k+2, x:x+15] *= 1.06
     e1, e2 = (1.075, .93) if lum > .6 else (1.28, .9) if lum > .25 else (1.5, .95)
-    if min(W, H) > 5: v[(d < 1.3)] *= e1; v[(d >= 1.3) & (d < 2.6)] *= e2
-    img = (np.full(3, float(NEU)) if col in SLOTS else base)*v[..., None]; wear = ((d < 2.4) & (CHIP[g] > 1.55)) | (SCR[g] & (min(W, H) > 12)); k = wear[..., None]*(.28 if lum > .6 else .42)
-    img = img*(1-k)+np.array([158, 162, 168.])*k
+    if min(W, H) > 5: v *= 1+(e1-1)*np.exp(-(np.maximum(d, 0)/1.2)**2)+(e2-1)*np.exp(-((d-2.1)/.9)**2)      # 둥근 모서리
+    img = (np.full(3, float(NEU)) if col in SLOTS else base)*v[..., None]      # 흠집·마모 없음
     if big and col == 'white' and W > 40 and H > 30 and rng.random() < .5:      # 작은 주의 마킹
         x, y = int(rng.uniform(.15, .6)*W), int(rng.uniform(.2, .75)*H); c = np.array([176, 52, 58.]) if rng.random() < .5 else np.array([96, 100, 108.])
         if d[y, x] > 5 and d[min(y+4, H-1), min(x+10, W-1)] > 4: img[y, x:x+10] = c; img[y+2, x:x+6] = c; img[y:y+3, x-3:x-1] = c
