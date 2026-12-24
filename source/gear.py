@@ -65,8 +65,15 @@ def build(w, ko, en, out, ID, rp):
     p = f'{out}/assets/{ID}/textures/entity/equipment/humanoid/jetpack.png'; os.makedirs(os.path.dirname(p), exist_ok=True); T.png(p, jetpack_tex())
     w(f'data/{ID}/advancement/recipes/gear.json', {'parent': 'minecraft:recipes/root', 'criteria': {'alloy': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': [f'{ID}:gundarium_alloy']}]}}}, 'requirements': [['alloy']], 'rewards': {'recipes': [f"{ID}:{g['id']}" for g in GEAR]}})
     box = lambda a, b, t: {'from': a, 'to': b, 'faces': {f: {'texture': t} for f in ('north', 'south', 'east', 'west', 'up', 'down')}}      # 조종석 조종간 (1인칭에서 두 손이 잡는다)
-    w(f'assets/{ID}/models/item/gear/cockpit_stick.json', {'textures': {'s': 'minecraft:block/light_gray_concrete', 'g': 'minecraft:block/black_concrete', 'r': 'minecraft:block/red_concrete', 'particle': 'minecraft:block/black_concrete'},
-        'elements': [box([7, 0, 7], [9, 10, 9], '#s'), box([6, 9, 6], [10, 15, 10], '#g'), box([7, 15, 6.5], [9, 16, 8.5], '#r'), box([7.4, 11, 5], [8.6, 12.6, 6], '#r'), box([5, 0, 5], [11, 1.5, 11], '#g')]})
+    R = lambda e: {**e, 'rotation': {'angle': -22.5, 'axis': 'x', 'origin': [8, 8, 8]}}      # 손잡이는 앞으로 기운다
+    btn = [R(box([5.9 + 0.9 * n, 12.4, 4.4], [6.6 + 0.9 * n, 13.4, 5], '#s')) for n in range(5)]      # 손가락 끝 아래 버튼 줄 (주 사격, 보조, 무기 선택 앞·뒤, 명령)
+    w(f'assets/{ID}/models/item/gear/cockpit_stick.json', {'textures': {'s': 'minecraft:block/light_gray_concrete', 'g': 'minecraft:block/black_concrete', 'd': 'minecraft:block/gray_concrete', 'r': 'minecraft:block/red_concrete', 'y': 'minecraft:block/yellow_concrete', 'particle': 'minecraft:block/black_concrete'},
+        'elements': [box([3, 0, 4], [13, 3, 16], '#d'), box([3.5, 3, 12], [12.5, 3.6, 15.5], '#g'),      # 팔걸이 끝 (손잡이 받침)
+                     box([6.5, 3, 7], [9.5, 8.5, 10], '#g'),      # 목
+                     R(box([5.5, 8, 5], [10.5, 14, 11], '#g')), R(box([5.5, 14, 5.5], [10.5, 15.4, 11], '#s')),      # 손잡이와 손바닥이 덮는 윗면
+                     R(box([7, 15.4, 6.2], [9, 16, 8.2], '#y')),      # 엄지 버튼
+                     R(box([7.2, 9.4, 4.3], [8.8, 11.6, 5], '#s')),      # 방아쇠
+                     R(box([10.5, 12, 7], [11.1, 13.6, 9], '#r')), *btn]})      # 옆 비상 탈출
     w(f'assets/{ID}/items/cockpit_stick.json', {'model': {'type': 'minecraft:model', 'model': f'{ID}:item/gear/cockpit_stick'}})
     ko[f'itemGroup.{ID}.gear'] = '건담 소형 무장'; en[f'itemGroup.{ID}.gear'] = 'Gundam Hand Gear'
     print('GEAR', len(GEAR))

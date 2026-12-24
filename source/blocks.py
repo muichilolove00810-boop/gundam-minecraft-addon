@@ -120,7 +120,7 @@ def mat_tex(kind, core=None):      # 64x64 매끈한 그림: 16칸 좌표로 그
     w_ = al.reshape(R, SS, R, SS); A = w_.mean((1, 3)); C = (rgbA*al[..., None]).reshape(R, SS, R, SS, 3).sum((1, 3))/np.maximum(w_.sum((1, 3)), 1e-6)[..., None]
     return np.clip(np.dstack([C, A*255]), 0, 255)
 RX = [('copper_block', '구리 블록', (232, 122, 72)), ('iron_block', '철 블록', (236, 240, 248)), ('gold_block', '금 블록', (255, 206, 64)), ('diamond', '다이아몬드', (90, 232, 226)), ('netherite_ingot', '네더라이트 주괴', (178, 96, 236))]
-MAT = [dict(id='gundarium_alloy', ko='건다리움 합금', en='Gundarium Alloy', img=mat_tex('alloy'), pattern=['ICI', 'CRC', 'ICI'], key=dict(I='minecraft:iron_ingot', C='minecraft:copper_ingot', R='minecraft:redstone'), count=4),
+MAT = [dict(id='gundarium_alloy', ko='건다리움 합금', en='Gundarium Alloy', img=mat_tex('alloy'), pattern=['IGI', 'GRG', 'IGI'], key=dict(I='minecraft:iron_ingot', G=f'{ID}:gundarium_ingot', R='minecraft:redstone'), count=4),
        dict(id='armor_plate', ko='건다리움 장갑판', en='Gundarium Armor Plate', img=mat_tex('plate'), pattern=['AA', 'AA'], key=dict(A=f'{ID}:gundarium_alloy'), count=3),
        dict(id='movable_frame', ko='무버블 프레임', en='Movable Frame', img=mat_tex('frame'), pattern=[' A ', 'APA', ' A '], key=dict(A=f'{ID}:gundarium_alloy', P='minecraft:piston'), count=1)]
 for k, (x, xk, c) in enumerate(RX):
@@ -130,8 +130,9 @@ for m in MAT:
     i = m['id']; T.png(f'{out}/assets/{ID}/textures/item/material/{i}.png', m['img']); w(f'assets/{ID}/items/{i}.json', {'model': {'type': 'minecraft:model', 'model': f'{ID}:item/{i}'}}); w(f'assets/{ID}/models/item/{i}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/material/{i}'}})
     ko[f'item.{ID}.{i}'] = m['ko']; en[f'item.{ID}.{i}'] = m['en']; lm.append({k: v for k, v in m.items() if k != 'img'})
     w(f'data/{ID}/recipe/{i}.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': m['pattern'], 'key': m['key'], 'result': {'id': f'{ID}:{i}', 'count': m['count']}})
-w(f'data/{ID}/advancement/recipes/materials.json', {'parent': 'minecraft:recipes/root', 'criteria': {'iron': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': ['minecraft:iron_ingot', 'minecraft:copper_ingot']}]}}}, 'requirements': [['iron']], 'rewards': {'recipes': [f"{ID}:{m['id']}" for m in MAT]}})
+w(f'data/{ID}/advancement/recipes/materials.json', {'parent': 'minecraft:recipes/root', 'criteria': {'iron': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': ['minecraft:iron_ingot', f'{ID}:gundarium_ingot']}]}}}, 'requirements': [['iron']], 'rewards': {'recipes': [f"{ID}:{m['id']}" for m in MAT]}})
 ko[f'itemGroup.{ID}.materials'] = '건담 재료'; en[f'itemGroup.{ID}.materials'] = 'Gundam Materials'; w('nu_blocks.materials.json', {'materials': lm})
+import ore; ore.build(w, ko, en, out, ID)      # 건다리움 광물 (광석·원석·주괴, 월드 생성)
 import gear; gear.build(w, ko, en, out, ID, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'nu_gundam_resourcepack'))      # 플레이어용 소형 무장
 GEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gundarium_mod', 'gen')      # kits.py 가 만든 기체 키트 제작법 (모드가 있을 때만 쓰는 판)
 if os.path.isdir(GEN): shutil.copytree(GEN, out, dirs_exist_ok=True)

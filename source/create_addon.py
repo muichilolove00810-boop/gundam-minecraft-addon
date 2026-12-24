@@ -26,7 +26,7 @@ for n in N:
     elif n.startswith('data/nu_blocks/recipe/') and '/kit/' not in n:
         d = R(n)
         if d['result']['id'].split(':')[1] not in keep: continue
-        if 'key' in d: d['key'] = {k: ING(v) for k, v in d['key'].items()}
+        if 'key' in d: d['key'] = {k: ING('minecraft:copper_ingot' if v == 'nu_blocks:gundarium_ingot' else v) for k, v in d['key'].items()}      # 1.21.1 판에는 건다리움 광물이 없어 합금은 구리로
         if 'ingredient' in d: d['ingredient'] = ING(d['ingredient'])
         if 'ingredients' in d: d['ingredients'] = [ING(v) for v in d['ingredients']]
         d.pop('fabric:load_conditions', None); w(n, d); cnt['recipes'] += 1

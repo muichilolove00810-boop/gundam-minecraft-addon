@@ -141,9 +141,25 @@ def cockpit_(id='rx78', n_=int(os.environ.get('NU_CKN', 1))):      # 조종석 1
     n = {'nu': 'nu', 'sazabi': 'sz'}.get(id) or units[id]['cls']; r = f'@e[type=item_display,tag={n}_root,limit=1]'; shot = lambda x: say(f'SHOT|cockpit_{x}'); keys = lambda k: f'scoreboard players set #keys zk {k}'
     Q = {1: f'scoreboard objectives add zk dummy\nscoreboard players set #rate zk 20\n{keys(0)}\ngamemode survival @a\nxp set @a 0 levels\ntp @a 0 151 0 0 0\nexecute as @a at @s run function ms:summon/{id}',
          3: f'tag @a add {n}_try\nexecute as {r} run scoreboard players operation #id {n}_id = @s {n}_id\nexecute as {r} at @s run function {n}:pilot/mount\ntag @a remove {n}_try', 30: 'scoreboard players set #cam zk 0'}; t = 60
-    for k in range(n_): Q[t] = f'xp set @a {k} levels'; Q[t+45] = shot(f'v{k}'); t += 60
+    for w_ in (os.environ.get('NU_CKW', 'rifle').split(',') if os.environ.get('NU_CKARM') else ['']):
+        for k in range(n_): Q[t] = f'xp set @a {k} levels'+(f'\nscoreboard players set #slot zk {dict(rifle=2,bazooka=3,saber=1)[w_]}' if w_ else ''); Q[t+45] = shot(f'{w_}v{k}'); t += 60
+    for k, x in ((2, 'rifle'), (3, 'bazooka'), (1, 'saber')): Q[t] = f'scoreboard players set #slot zk {k}'; Q[t+28] = shot(x); t += 60      # 사진은 1~1.5초 늦게 찍힌다      # 무기를 든 기체 팔과 내 손이 함께 보이는지
     Q[t] = keys(1 << 7); Q[t+40] = shot('forward'); Q[t+46] = keys(1 << 11); Q[t+86] = shot('up'); Q[t+92] = keys(1 << 9); Q[t+132] = shot('left'); Q[t+136] = keys(0)
     Q[t+180] = 'execute as @a run ride @s dismount\nkill @e[type=!player]\ngamemode creative @a\ntp @a 0 151 0 0 0\nscoreboard players add #i zz 1\nscoreboard players set #t zz 0'; return Q
+def ore_():      # 건다리움 광물 (모드): 돌·심층암 덩어리에 광맥을 놓아 광석이 생기는지, 캐면 원석이 나오는지, 합금 제작법이 있는지, 사진
+    B = 'nu_blocks:'; bad = lambda c, x: f'execute {c} run '+say(f'FAIL|ore|{x}'); info = lambda t, v: f'tellraw @a [{{"text":"ZZ|INFO|ore|{t} "}},{{"score":{{"name":"{v}","objective":"zz"}}}}]'
+    Q = {1: 'gamemode creative @a\nclear @a\nkill @e[type=!player]\nfill 20 120 20 35 127 35 minecraft:stone\nfill 20 112 20 35 119 35 minecraft:deepslate'}
+    Q[4] = '\n'.join(f'place feature {B}gundarium_ore {x} {y} {z}' for x, y, z in ((24, 124, 24), (31, 124, 31), (24, 116, 31), (31, 116, 24), (27, 120, 27), (28, 123, 22), (22, 115, 28)))
+    Q[8] = (f'execute store result score #a zz run clone 20 112 20 35 127 35 20 112 20 filtered {B}gundarium_ore force\nexecute store result score #b zz run clone 20 112 20 35 127 35 20 112 20 filtered {B}deepslate_gundarium_ore force\n'
+            + info('돌 광석 수', '#a')+'\n'+info('심층암 광석 수', '#b')+'\n'+bad('unless score #a zz matches 1..', '돌 광석이 안 생김')+'\n'+bad('unless score #b zz matches 1..', '심층암 광석이 안 생김'))
+    Q[10] = (f'setblock 0 150 6 {B}gundarium_ore\nloot spawn 0 152 6 mine 0 150 6 minecraft:iron_pickaxe\nsetblock 1 150 6 {B}deepslate_gundarium_ore\nloot spawn 1 152 6 mine 1 150 6 minecraft:diamond_pickaxe')
+    Q[12] = (f'execute store result score #r zz if entity @e[type=item,nbt={{Item:{{id:"{B}raw_gundarium"}}}}]\n'+info('캔 원석 더미', '#r')+'\n'+bad('unless score #r zz matches 2', '철·다이아 곡괭이로 캔 원석이 2 더미가 아님')
+            + f'\nkill @e[type=item]\nexecute store result score #c zz run recipe give @a {B}gundarium_alloy\nexecute store result score #d zz run recipe give @a {B}gundarium_ingot_from_smelting_raw_gundarium\nexecute store result score #e zz run recipe give @a {B}gundarium_ingot_block\n'
+            + bad('unless score #c zz matches 1', '합금 제작법 없음')+'\n'+bad('unless score #d zz matches 1', '원석 굽기 제작법 없음')+'\n'+bad('unless score #e zz matches 1', '주괴 블록 제작법 없음'))
+    Q[14] = (f'setblock 0 151 4 {B}gundarium_ore\nsetblock 1 151 4 {B}deepslate_gundarium_ore\nsetblock 2 151 4 {B}raw_gundarium_block\nsetblock 3 151 4 {B}gundarium_ingot_block\nfill 0 150 4 3 150 4 minecraft:stone\n'
+             f'item replace entity @a hotbar.0 with {B}raw_gundarium 5\nitem replace entity @a hotbar.1 with {B}gundarium_ingot 7\nscoreboard players set #slot zk 2\ntime set day\ntp @a 1.5 151.5 1.2 0 25')
+    Q[34] = say('SHOT|ore_blocks')
+    Q[140] = 'fill 0 150 4 3 151 4 minecraft:air\nfill 20 112 20 35 127 35 minecraft:air\nclear @a\nkill @e[type=!player]\ntp @a 0 151 0 0 0\nscoreboard players add #i zz 1\nscoreboard players set #t zz 0'; return Q
 def gtest_(n=int(os.environ.get('GTEST', 8))):      # 손에 든 방향 고르기용: jar 에 넣은 nu_blocks:gtest_<k> 를 차례로 들고 앞(3인칭)과 1인칭 사진
     Q = {1: 'scoreboard objectives add zk dummy\nscoreboard players set #rate zk 20\nscoreboard players set #keys zk 0\ngamemode survival @a\nclear @a\ntp @a 0 151 0 0 0\nscoreboard players set #slot zk 1'}; t = 20
     for k in range(n):
@@ -232,7 +248,7 @@ def kits():      # 상자 <- 제작기 <- 레드스톤 블록을 기체 수만�
         Q[t+12] = f'execute unless entity @e[type=item_display,tag={n}_root] run '+say(f'FAIL|{id}|키트 소환 안 됨')+f'\nexecute if entity @e[type=marker,tag=ms_kit] run '+say(f'FAIL|{id}|표식이 남음')+f'\nexecute if items block 2 151 2 container.* * run '+say(f'FAIL|{id}|키트가 안 줄어듦')+'\nfill 2 151 2 2 151 3 air\nexecute as @a at @s run function ms:remove\nkill @e[type=!player]'; t += 16
     Q[t] = 'execute if entity @e[tag=ms_any] run '+say('FAIL|키트|제거 안 됨')+f'\ntellraw @a [{{"text":"ZZ|INFO|키트 제작 시도 {len(at)}"}}]\nscoreboard players add #i zz 1\nscoreboard players set #t zz 0'; return [Q]
 def build():
-    seq = [gear_() if x == 'gear' else cockpit_() if x == 'cockpit' else gtest_() if x == 'gtest' else scene(*x.split(':')) for x in A.scene.split(',')] if A.scene else [keys_(i) for i in A.keys.split(',')] if A.keys else kits() if A.kits else [site_(i) for i in A.sites.split(',')] if A.sites else [space_(i) for i in A.space.split(',')] if A.space else [combat(i) for i in A.combat.split(',') if i] or [steps(i) for i in ids]; hold = 70
+    seq = [gear_() if x == 'gear' else ore_() if x == 'ore' else cockpit_() if x == 'cockpit' else gtest_() if x == 'gtest' else scene(*x.split(':')) for x in A.scene.split(',')] if A.scene else [keys_(i) for i in A.keys.split(',')] if A.keys else kits() if A.kits else [site_(i) for i in A.sites.split(',')] if A.sites else [space_(i) for i in A.space.split(',')] if A.space else [combat(i) for i in A.combat.split(',') if i] or [steps(i) for i in ids]; hold = 70
     for s in shots:      # 사진: 보통 속도로 세워 두고 SHOT 신호를 보내면 바깥에서 창을 찍는다
         id, m = s[0], (s[1] if len(s) > 1 else ''); n = units[id]['cls']; root = f'@e[type=item_display,tag={n}_root,limit=1]'; nm = id+('_'+m if m else ''); q = {1: f'tp @a 0 151 -6 0 0\nexecute as @a at @s run function ms:summon/{id}'}
         if m: q[3] = f'tag @a add {n}_try\nexecute as {root} run scoreboard players operation #id {n}_id = @s {n}_id\nexecute as {root} at @s run function {n}:pilot/mount\ntag @a remove {n}_try'
@@ -293,7 +309,7 @@ if A.keys or A.scene or A.bundle:      # Fabric 으로 띄우고 우리 모드�
     drop_ = {f"{a}-" for _, a in have}; cp = fl+[c for c in cp if not any(os.path.basename(c).startswith(d) and os.path.basename(c)[len(d):][:1].isdigit() for d in drop_)]; os.makedirs(G+'/mods')
     for m in glob.glob(P+'/test_instance/mods/fabric-api*.jar')+glob.glob(P+('/완성본/자바/gundam-java-*.jar' if A.bundle else '/gundarium_mod/*.jar'))+[HERE+'/test_keys.jar']: shutil.copy(m, G+'/mods')
 J = os.environ.get('JAVA') or f"C:/Program Files (x86)/Minecraft Launcher/runtime/{j['javaVersion']['component']}/windows-x64/{j['javaVersion']['component']}/bin/java.exe"
-cmd = [J, '-Xss1M', '-Dnu.gear.debug=true', *(['-Dnu.ck='+os.environ['NU_CK']] if os.environ.get('NU_CK') else []), '-Xms1G', '-Xmx'+A.xmx, '-XX:+UseCompactObjectHeaders', '-XX:+UseStringDeduplication', '-XX:+UseZGC', '--enable-native-access=ALL-UNNAMED', '--add-exports', 'java.base/jdk.internal.misc=ALL-UNNAMED', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={G}/nat', f'-Djna.tmpdir={G}/nat', f'-Dio.netty.native.workdir={G}/nat', f'-Dlog4j.configurationFile=file:///{MC}/assets/log_configs/client-1.21.2.xml', '-cp', ';'.join(cp), MAIN,
+cmd = [J, '-Xss1M', '-Dnu.gear.debug=true', *(['-Dnu.ck='+os.environ['NU_CK']] if os.environ.get('NU_CK') else []), *([f'-Dnu.ckarm.{w_}='+os.environ['NU_CKARM'] for w_ in os.environ.get('NU_CKW', 'rifle').split(',')] if os.environ.get('NU_CKARM') else []), '-Xms1G', '-Xmx'+A.xmx, '-XX:+UseCompactObjectHeaders', '-XX:+UseStringDeduplication', '-XX:+UseZGC', '--enable-native-access=ALL-UNNAMED', '--add-exports', 'java.base/jdk.internal.misc=ALL-UNNAMED', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={G}/nat', f'-Djna.tmpdir={G}/nat', f'-Dio.netty.native.workdir={G}/nat', f'-Dlog4j.configurationFile=file:///{MC}/assets/log_configs/client-1.21.2.xml', '-cp', ';'.join(cp), MAIN,
        '--username', 'Tester', '--version', VER, '--gameDir', G, '--assetsDir', MC+'/assets', '--assetIndex', j['assetIndex']['id'], '--uuid', '0'*31+'1', '--accessToken', '0', '--versionType', 'release', '--width', '1280', '--height', '720', '--quickPlaySingleplayer', 't']
 SHOT = r'''param([int]$Id,[string]$Out)
 Add-Type -AssemblyName System.Drawing

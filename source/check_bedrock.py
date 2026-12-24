@@ -83,6 +83,11 @@ for f in glob.glob(B+'/blocks/*.json'):
     if t not in td or not os.path.exists(R+'/'+td[t]['textures']+'.png'): bad.append(f'블록 텍스처 없음 {i}')
     if f'tile.{i}.name=' not in lng: bad.append(f'블록 이름 없음 {i}')
 for f in glob.glob(B+'/recipes/*.json'):
+    if 'minecraft:recipe_furnace' in J(f):      # 굽기 (건다리움 원석·광석 -> 주괴)
+        d = J(f)['minecraft:recipe_furnace']; nb += 1
+        for it in (d['input'], d['output']):
+            if it.startswith('gundam:') and it not in blk | cus: bad.append(f'굽기 제작법 재료 {it}')
+        continue
     if 'minecraft:recipe_shapeless' in J(f) or not J(f)['minecraft:recipe_shaped']['result']['item'].endswith('_spawn_egg'):      # 블록 제작법: 재료와 결과가 있는 블록인지
         d = J(f).get('minecraft:recipe_shapeless') or J(f)['minecraft:recipe_shaped']; nb += 1
         for it in [d['result']['item']]+[x['item'] for x in d.get('ingredients', [])+list(d.get('key', {}).values())]:

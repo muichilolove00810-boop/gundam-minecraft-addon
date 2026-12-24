@@ -54,6 +54,7 @@ public class GundariumBlocks implements ModInitializer {
             FabricCreativeModeTab.builder().title(Component.translatable("itemGroup.nu_blocks.armor")).icon(() -> new ItemStack(items.get(0))).build());
         CreativeModeTabEvents.modifyOutputEvent(tab).register(out -> items.reversed().forEach(item -> out.prepend(item)));
         registerMaterials();
+        Ore.register();
         UnitItem.register();
         Gear.register();
         UnitKeys.register();

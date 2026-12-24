@@ -1,7 +1,7 @@
 # 베드락 애드온 묶기: python bedrock_pack.py <중간 폴더> <출력 폴더(gundam_bp, gundam_rp 가 들어갈 곳)>    (모델은 bedrock_export.py 가 먼저 만든다)
 import json, os, sys, glob, shutil, uuid, zipfile, struct, zlib, stats, damage
 HERE = os.path.dirname(os.path.abspath(__file__)); tmp, out = sys.argv[1:3]; BP, RP = f'{out}/gundam_bp', f'{out}/gundam_rp'; NU = HERE+'/../nu_gundam_resourcepack/assets/nu'
-VER = [0, 17, 0]; ENG = [1, 21, 100]; API = '2.0.0'; FV = '1.21.100'; FAM = 'gundam_mech'
+VER = [0, 18, 0]; ENG = [1, 21, 100]; API = '2.0.0'; FV = '1.21.100'; FAM = 'gundam_mech'
 uid = lambda n: str(uuid.uuid5(uuid.UUID('6ba7b811-9dad-11d1-80b4-00c04fd430c8'), 'gundam-bedrock/'+n))      # 다시 만들어도 같은 팩으로 인식되게 고정
 def w(p, d):
     os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w', encoding='utf8', newline='\n').write(d if isinstance(d, str) else json.dumps(d, ensure_ascii=False, indent=1))
@@ -176,7 +176,7 @@ MATS = json.loads(JZ.read('nu_blocks.materials.json'))['materials']; MK = json.l
 for mt in MATS:      # 제작 재료 (자바 모드와 같은 그림, 이름, 제작법)
     i = mt['id']; open(f'{RP}/textures/items/material/{i}.png', 'wb').write(JZ.read(f'assets/nu_blocks/textures/item/material/{i}.png')); MTX['gundam_mat_'+i] = {'textures': ['textures/items/material/'+i]}
     w(f'{BP}/items/mat_{i}.json', {'format_version': FV, 'minecraft:item': {'description': {'identifier': 'gundam:'+i, 'menu_category': {'category': 'items', 'group': 'gundam:gundam.group.mat'}}, 'components': {'minecraft:icon': {'textures': {'default': 'gundam_mat_'+i}}, 'minecraft:max_stack_size': 64}}}); lang[f'item.gundam:{i}.name'] = MK[f'item.nu_blocks.{i}']
-    w(f'{BP}/recipes/mat_{i}.json', {'format_version': '1.20.10', 'minecraft:recipe_shaped': {'description': {'identifier': f'gundam:mat_{i}'}, 'tags': ['crafting_table'], 'pattern': mt['pattern'], 'key': {c: BI(x) for c, x in mt['key'].items()}, 'unlock': [{'item': 'minecraft:iron_ingot'}, {'item': 'minecraft:copper_ingot'}], 'result': {'item': 'gundam:'+i, 'count': mt['count']}}})
+    w(f'{BP}/recipes/mat_{i}.json', {'format_version': '1.20.10', 'minecraft:recipe_shaped': {'description': {'identifier': f'gundam:mat_{i}'}, 'tags': ['crafting_table'], 'pattern': mt['pattern'], 'key': {c: BI(x) for c, x in mt['key'].items()}, 'unlock': [{'item': 'minecraft:iron_ingot'}, {'item': 'gundam:gundarium_ingot'}], 'result': {'item': 'gundam:'+i, 'count': mt['count']}}})
 lang['gundam:gundam.group.mat'] = '건담 재료'
 for i, u in enumerate(GR): lang[f'gundam.group.u{i}'] = '건담 기체: '+u
 # ---------- 플레이어용 소형 무장 (자바 모드 gear_* 와 같은 이름, 제작법). 아이콘은 bedrock_gear.py 가 기체 무기 모델로 그린다. 쏘기·불·제트팩은 스크립트 ----------
@@ -210,13 +210,40 @@ with zipfile.ZipFile(JAR) as z:
         lang[f'tile.gundam:{i}.name'] = BK[f'block.nu_blocks.{i}']
         if i != 'nu_white_armor':      # 석재 절단기: 기본 블록 <-> 나머지 (두 번이면 어느 것이든)
             for a_, b_ in (('nu_white_armor', i), (i, 'nu_white_armor')): w(f'{BP}/recipes/cut_{a_}_to_{b_}.json', {'format_version': '1.20.10', 'minecraft:recipe_shapeless': {'description': {'identifier': f'gundam:cut_{a_}_to_{b_}'}, 'tags': ['stonecutter'], 'ingredients': [{'item': 'gundam:'+a_}], 'unlock': [{'item': 'gundam:'+a_}], 'result': {'item': 'gundam:'+b_, 'count': 1}}})
+# ---------- 건다리움 광물 (자바 모드 ore.py 와 같은 이름·그림·생성 높이): 광석 -> 원석 -> 주괴 -> 합금 ----------
+with zipfile.ZipFile(JAR) as z:
+    OR = json.loads(z.read('nu_blocks.ores.json')); os.makedirs(f'{RP}/textures/blocks/gundam/ore', exist_ok=True); os.makedirs(f'{RP}/textures/items/ore', exist_ok=True); ORE_B = {}
+    for b in OR['blocks']:
+        i = b['id']; open(f'{RP}/textures/blocks/gundam/ore/{i}.png', 'wb').write(z.read(f'assets/nu_blocks/textures/block/ore/{i}.png')); TD['gundam_'+i] = {'textures': f'textures/blocks/gundam/ore/{i}'}; ORE_B[i] = b['sound']
+        ore = i.endswith('_ore')
+        w(f'{BP}/blocks/{i}.json', {'format_version': FV, 'minecraft:block': {'description': {'identifier': 'gundam:'+i, 'menu_category': {'category': 'construction', 'group': 'gundam:gundam.group.b_ore'}}, 'components': {
+            'minecraft:geometry': 'minecraft:geometry.full_block', 'minecraft:material_instances': {'*': {'texture': 'gundam_'+i, 'render_method': 'opaque'}},
+            'minecraft:destructible_by_mining': {'seconds_to_destroy': b['hard'], 'item_specific_speeds': [{'item': {'tags': "q.any_tag('minecraft:is_pickaxe')"}, 'destroy_speed': round(b['hard'] / 5, 2)}]},
+            'minecraft:destructible_by_explosion': {'explosion_resistance': b['res']}, 'minecraft:loot': f'loot_tables/blocks/gundam_{i}.json'}}})
+        w(f'{BP}/loot_tables/blocks/gundam_{i}.json', {'pools': [{'rolls': 1, 'entries': [{'type': 'item', 'name': 'gundam:'+('raw_gundarium' if ore else i), 'weight': 1}]}]})      # 광석은 원석 1개
+        lang[f'tile.gundam:{i}.name'] = b['ko']
+    for it in OR['items']:
+        i = it['id']; open(f'{RP}/textures/items/ore/{i}.png', 'wb').write(z.read(f'assets/nu_blocks/textures/item/ore/{i}.png')); MTX['gundam_'+i] = {'textures': ['textures/items/ore/'+i]}
+        w(f'{BP}/items/{i}.json', {'format_version': FV, 'minecraft:item': {'description': {'identifier': 'gundam:'+i, 'menu_category': {'category': 'items', 'group': 'gundam:gundam.group.mat'}}, 'components': {'minecraft:icon': {'textures': {'default': 'gundam_'+i}}, 'minecraft:max_stack_size': 64}}}); lang[f'item.gundam:{i}.name'] = it['ko']
+for src in ('raw_gundarium', 'gundarium_ore', 'deepslate_gundarium_ore'):      # 화로·용광로
+    w(f'{BP}/recipes/smelt_{src}.json', {'format_version': '1.12', 'minecraft:recipe_furnace': {'description': {'identifier': f'gundam:smelt_{src}'}, 'tags': ['furnace', 'blast_furnace'], 'input': 'gundam:'+src, 'output': 'gundam:gundarium_ingot'}})
+for blk, it in (('raw_gundarium_block', 'raw_gundarium'), ('gundarium_ingot_block', 'gundarium_ingot')):      # 9개 <-> 블록
+    w(f'{BP}/recipes/{blk}.json', {'format_version': '1.20.10', 'minecraft:recipe_shaped': {'description': {'identifier': 'gundam:'+blk}, 'tags': ['crafting_table'], 'pattern': ['###', '###', '###'], 'key': {'#': {'item': 'gundam:'+it}}, 'unlock': [{'item': 'gundam:'+it}], 'result': {'item': 'gundam:'+blk, 'count': 1}}})
+    w(f'{BP}/recipes/{it}_from_{blk}.json', {'format_version': '1.20.10', 'minecraft:recipe_shapeless': {'description': {'identifier': f'gundam:{it}_from_{blk}'}, 'tags': ['crafting_table'], 'ingredients': [{'item': 'gundam:'+blk}], 'unlock': [{'item': 'gundam:'+blk}], 'result': {'item': 'gundam:'+it, 'count': 9}}})
+V = OR['vein']      # 오버월드 지하: 돌 -> 광석, 심층암 -> 심층암 광석
+w(f'{BP}/features/gundarium_ore_feature.json', {'format_version': '1.13.0', 'minecraft:ore_feature': {'description': {'identifier': 'gundam:gundarium_ore_feature'}, 'count': V['size'], 'replace_rules': [
+    {'places_block': 'gundam:gundarium_ore', 'may_replace': ['minecraft:stone', 'minecraft:granite', 'minecraft:diorite', 'minecraft:andesite']}, {'places_block': 'gundam:deepslate_gundarium_ore', 'may_replace': ['minecraft:deepslate', 'minecraft:tuff']}]}})
+w(f'{BP}/feature_rules/gundarium_ore_rule.json', {'format_version': '1.13.0', 'minecraft:feature_rules': {'description': {'identifier': 'gundam:gundarium_ore_rule', 'places_feature': 'gundam:gundarium_ore_feature'},
+    'conditions': {'placement_pass': 'underground_pass', 'minecraft:biome_filter': [{'test': 'has_biome_tag', 'operator': '==', 'value': 'overworld'}]},
+    'distribution': {'iterations': V['count'], 'coordinate_eval_order': 'zyx', 'x': {'distribution': 'uniform', 'extent': [0, 16]}, 'y': {'distribution': 'uniform', 'extent': [V['lo'], V['hi']]}, 'z': {'distribution': 'uniform', 'extent': [0, 16]}}}})
 w(f'{RP}/textures/terrain_texture.json', {'resource_pack_name': 'gundam', 'texture_name': 'atlas.terrain', 'padding': 8, 'num_mip_levels': 4, 'texture_data': TD})
-w(f'{RP}/blocks.json', {'format_version': '1.21.40', **{'gundam:'+b['id']: {'sound': 'metal'} for b in BL}})
+w(f'{RP}/blocks.json', {'format_version': '1.21.40', **{'gundam:'+b['id']: {'sound': 'metal'} for b in BL}, **{'gundam:'+i: {'sound': snd} for i, snd in ORE_B.items()}})
 w(f'{BP}/recipes/gundarium.json', {'format_version': '1.20.10', 'minecraft:recipe_shaped': {'description': {'identifier': 'gundam:gundarium'}, 'tags': ['crafting_table'], 'pattern': ['###', '#C#', '###'], 'key': {'#': {'item': 'minecraft:iron_ingot'}, 'C': {'item': 'minecraft:copper_ingot'}}, 'unlock': [{'item': 'minecraft:iron_ingot'}], 'result': {'item': 'gundam:nu_white_armor', 'count': 4}}})
-for k, ko in (('armor', '건다리움 장갑'), ('vent', '건다리움 방열 장갑'), ('psycho', '사이코 프레임')): lang[f'gundam:gundam.group.b_{k}'] = ko
+BG['ore'] = ['gundam:'+b['id'] for b in OR['blocks']]
+for k, ko in (('armor', '건다리움 장갑'), ('vent', '건다리움 방열 장갑'), ('psycho', '사이코 프레임'), ('ore', '건다리움 광물')): lang[f'gundam:gundam.group.b_{k}'] = ko
 w(f'{BP}/item_catalog/crafting_item_catalog.json', {'format_version': '1.21.60', 'minecraft:crafting_items_catalog': {'categories': [{'category_name': 'equipment', 'groups': [{'group_identifier': {'icon': v[0], 'name': f'gundam:gundam.group.u{i}'}, 'items': v} for i, v in enumerate(GR.values())]+[{'group_identifier': {'icon': GEARS[0], 'name': 'gundam:gundam.group.gear'}, 'items': GEARS}]},
     {'category_name': 'construction', 'groups': [{'group_identifier': {'icon': v[0], 'name': f'gundam:gundam.group.b_{k}'}, 'items': v} for k, v in BG.items()]},
-    {'category_name': 'items', 'groups': [{'group_identifier': {'icon': 'gundam:'+MATS[-1]['id'], 'name': 'gundam:gundam.group.mat'}, 'items': ['gundam:'+mt['id'] for mt in MATS]}]}]}})      # 생성 알은 장비 탭, 재료는 아이템 탭에 따로 묶는다
+    {'category_name': 'items', 'groups': [{'group_identifier': {'icon': 'gundam:'+MATS[-1]['id'], 'name': 'gundam:gundam.group.mat'}, 'items': ['gundam:raw_gundarium', 'gundam:gundarium_ingot']+['gundam:'+mt['id'] for mt in MATS]}]}]}})      # 생성 알은 장비 탭, 재료는 아이템 탭에 따로 묶는다
 for i in range(len(GR)): lang[f'gundam:gundam.group.u{i}'] = lang[f'gundam.group.u{i}']
 # ---------- 아이템, 카메라, 소리, 글자, 스크립트 ----------
 IT = {'saber': ('격투 무장', 'iron_sword'), 'rifle': ('사격 무장', 'spyglass'), 'bazooka': ('중화기', 'blaze_rod'), 'funnel': ('특수 무장', 'end_crystal'), 'vulcan': ('보조 무장', 'iron_nugget'), 'shield': ('방패', 'netherite_scrap'), 'view': ('시점 전환', 'ender_eye'), 'tf': ('변신', 'nether_star'), 'combo': ('합체 / 분리', 'slimeball'), 'unit': ('분리 유닛 조종', 'elytra'), 'psycho': ('사이코 필드', 'amethyst_shard')}
