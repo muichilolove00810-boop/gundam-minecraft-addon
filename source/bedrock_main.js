@@ -1100,3 +1100,89 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity }) 
   }
   if (id === "gundam:terrain") { world.setDynamicProperty("terrain", message === "on"); world.sendMessage("지형 파괴: " + (message === "on" ? "켬" : "끔")); }
 });
+
+// ---------- 플레이어용 소형 무장 (자바 모드 nu_blocks:gear_* 와 같은 이름·수치): 빔 라이플·빔 매그넘(우클릭 광선), 바주카(포탄), 빔 사벨·히트 호크(불), 실드(왼손, 웅크리면 막기), 제트팩(가슴) ----------
+const GEAR = "gundam:gear_";
+/** 광선: 대미지, 대기(틱), 사거리, 꿰뚫는 수, 터짐 반경, 색, 소리 높이 @type {Record<string, any>} */
+const GUN = { beam_rifle: { d: 9, cd: 12, r: 64, n: 1, blast: 0, col: "FF6FA8", pitch: 1.35 }, beam_magnum: { d: 24, cd: 40, r: 96, n: 4, blast: 1.6, col: "FF4AA8", pitch: 0.8 } };
+const gearCd = new Map(), shells = [];
+function wearOut(player, slot) { // 쓸 때마다 내구도 1
+  const eq = player.getComponent("minecraft:equippable"), it = eq?.getEquipment(slot), du = it?.getComponent("minecraft:durability");
+  if (!it || !du || player.getGameMode() === GameMode.Creative) return;
+  if (du.damage + 1 >= du.maxDurability) { eq.setEquipment(slot, undefined); player.dimension.playSound("random.break", player.location); return; }
+  du.damage += 1; eq.setEquipment(slot, it);
+}
+function gearBeam(player, g) {
+  const dim = player.dimension, from = player.getHeadLocation(), dir = player.getViewDirection(), wall = dim.getBlockFromRay(from, dir, { maxDistance: g.r, includeLiquidBlocks: false, includePassableBlocks: false });
+  const reach = wall ? len(sub(wall.block.location, from)) + 0.5 : g.r;
+  let end = add(from, dir, reach), n = 0;
+  for (const h of dim.getEntitiesFromRay(from, dir, { maxDistance: reach, excludeFamilies: FX, excludeTypes: ["minecraft:item", "minecraft:xp_orb"] })) {
+    if (h.entity.id === player.id || !h.entity.isValid) continue;
+    const at = add(from, dir, h.distance); hurt(h.entity, g.d, player, at);
+    try { h.entity.setOnFire(2, true); } catch { /* 불이 붙지 않는 것 */ }
+    pfx(dim, "spark", at, g.col, 0.5); end = at;
+    if (++n >= g.n) break;
+  }
+  for (let k = 1.2; k < len(sub(end, from)); k += 0.9) pfx(dim, "trail", add(from, dir, k), g.col, 0.35);
+  pfx(dim, "muzzle", add(from, dir, 0.9), g.col, 0.5); pfx(dim, "spark", end, g.col, 0.6);
+  if (g.blast) explode(dim, end, g.blast, player);
+  sound(dim, "beam_rifle", from, 2, g.pitch); if (n) sound(dim, "beam_hit", end, 2, 1.2);
+  player.applyKnockback({ x: -dir.x * 0.25, z: -dir.z * 0.25 }, 0.02); // 반동
+}
+function gearBazooka(player) {
+  const from = add(player.getHeadLocation(), player.getViewDirection(), 1), dir = player.getViewDirection();
+  shells.push({ dim: player.dimension, at: from, v: { x: dir.x * 1.6, y: dir.y * 1.6, z: dir.z * 1.6 }, owner: player, life: 80 });
+  sound(player.dimension, "bazooka", from, 2, 1.3); pfx(player.dimension, "smoke", from, HOT, 0.5);
+  player.applyKnockback({ x: -dir.x * 0.5, z: -dir.z * 0.5 }, 0.05);
+}
+function flyShells() {
+  for (let i = shells.length - 1; i >= 0; i--) {
+    const s = shells[i]; let hit = --s.life <= 0;
+    try {
+      for (let k = 0; k < 4 && !hit; k++) { // 한 틱에 4번 나눠 움직이며 부딪힘을 본다
+        s.at = add(s.at, s.v, 0.25);
+        const b = s.dim.getBlock(s.at);
+        if ((b && !b.isAir && !b.isLiquid) || near(s.dim, s.at, 1.2, s.owner.id).length) hit = true;
+      }
+      s.v.y -= 0.012;
+      if (!hit) { pfx(s.dim, "smoke", s.at, HOT, 0.3); s.dim.spawnParticle("minecraft:basic_flame_particle", s.at); continue; }
+      for (const e of near(s.dim, s.at, 2.4, s.owner.id)) hurt(e, 10, s.owner.isValid ? s.owner : undefined, s.at);
+      explode(s.dim, s.at, 2.4, s.owner.isValid ? s.owner : undefined); sound(s.dim, "explosion", s.at, 3, 1.2);
+    } catch { /* 불러오지 않은 구역 */ }
+    shells.splice(i, 1);
+  }
+}
+world.afterEvents.itemUse.subscribe(({ source: player, itemStack }) => {
+  if (!itemStack.typeId.startsWith(GEAR) || mechOf(player)) return;
+  const what = itemStack.typeId.slice(GEAR.length), g = GUN[what], cd = g ? g.cd : what === "bazooka" ? 30 : 0;
+  if (!cd || (gearCd.get(player.id) ?? 0) > system.currentTick) return;
+  gearCd.set(player.id, system.currentTick + cd);
+  if (g) gearBeam(player, g); else gearBazooka(player);
+  wearOut(player, EquipmentSlot.Mainhand);
+});
+world.afterEvents.entityHitEntity.subscribe(({ damagingEntity: p, hitEntity: e }) => { // 빔 사벨·히트 호크: 불을 붙인다
+  if (p.typeId !== "minecraft:player" || !e.isValid) return;
+  const id = p.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand)?.typeId;
+  if (id !== GEAR + "beam_saber" && id !== GEAR + "heat_hawk") return;
+  try { e.setOnFire(id === GEAR + "beam_saber" ? 3 : 5, true); } catch { /* 불이 붙지 않는 것 */ }
+  const at = add(e.location, { x: 0, y: 1, z: 0 }); pfx(p.dimension, "spark", at, id === GEAR + "beam_saber" ? "FF6FA8" : "FF9030", 0.5); sound(p.dimension, "saber_hit", at, 1.5, 1.3);
+});
+function gearTick() {
+  flyShells();
+  for (const p of world.getAllPlayers()) {
+    const eq = p.getComponent("minecraft:equippable"); if (!eq || mechOf(p)) continue;
+    if (eq.getEquipment(EquipmentSlot.Offhand)?.typeId === GEAR + "shield" && p.isSneaking) p.addEffect("resistance", 6, { amplifier: 2, showParticles: false }); // 실드를 들고 웅크리면 막는다
+    if (eq.getEquipment(EquipmentSlot.Chest)?.typeId !== GEAR + "jetpack") continue;
+    const jump = p.inputInfo.getButtonState(InputButton.Jump) === ButtonState.Pressed, mv = p.inputInfo.getMovementVector(), v = p.getVelocity();
+    let on = false;
+    if (jump) { p.applyKnockback({ x: v.x, z: v.z }, Math.min(0.55, v.y + 0.16)); on = true; } // 점프 = 오르기
+    else if (!p.isOnGround && p.isSprinting && mv.y > 0.5) { const d = p.getViewDirection(), h = Math.hypot(d.x, d.z) || 1; p.applyKnockback({ x: (d.x / h) * 1.15, z: (d.z / h) * 1.15 }, Math.max(0, d.y * 0.6)); on = true; } // 공중에서 달리며 앞으로 = 돌진
+    if (!p.isOnGround && v.y < -0.5) p.addEffect("slow_falling", 10, { showParticles: false }); // 떨어질 때 부드럽게 내린다
+    if (on) {
+      const r = rad(p.getRotation().y), back = { x: Math.sin(r) * 0.35, y: 0.9, z: -Math.cos(r) * 0.35 };
+      try { p.dimension.spawnParticle("minecraft:basic_flame_particle", add(p.location, back)); if (system.currentTick % 2) pfx(p.dimension, "smoke", add(p.location, back), HOT, 0.25); } catch { /* 불러오지 않은 구역 */ }
+      if (system.currentTick % 10 === 0) sound(p.dimension, "jet_loop", p.location, 1, 1.4);
+    }
+  }
+}
+system.runInterval(gearTick, 1);

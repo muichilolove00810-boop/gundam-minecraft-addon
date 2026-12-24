@@ -20,5 +20,6 @@ for k in range(2*n):
     if std[k::2*n]: print(f'base{k}', 'base', *std[k::2*n])
 P
 "$BL" -b --factory-startup --python-exit-code 1 --python sites.py -- bedrock "$T/meta/_sites.js" > $L/sites.log 2>&1 & pids=($!)      # 우주시설 블록 자료
+"$BL" -b --factory-startup --python-exit-code 1 --python bedrock_gear.py -- "$T/meta/_gear" > $L/gear.log 2>&1 & pids+=($!)      # 소형 무장 아이콘
 while read -r l; do while [ "$(jobs -rp | wc -l)" -ge "$J" ]; do sleep .2; done; b $l < /dev/null & pids+=($!); done < <(tr -d '\r' < $L/jobs); for p in "${pids[@]}"; do wait $p; done
 python bedrock_pack.py "$T/meta" $O; rm -rf "$L"

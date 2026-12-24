@@ -11,7 +11,7 @@ import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 
-/** 자동 점검 전용 (배포하지 않음): 점수 zk 에 적힌 대로 진짜 키 입력을 흉내 낸다. #slot 핫바, #use 우클릭 1번, #keys 누르고 있을 키 */
+/** 자동 점검 전용 (배포하지 않음): 점수 zk 에 적힌 대로 진짜 키 입력을 흉내 낸다. #slot 핫바, #use 우클릭 1번, #atk 왼쪽 클릭 1번, #keys 누르고 있을 키 */
 public class TestKeys implements ClientModInitializer {
     private static final String[] HOLD = {"key.nu_blocks.forward", "key.nu_blocks.back", "key.nu_blocks.left", "key.nu_blocks.right", "key.nu_blocks.up", "key.nu_blocks.down", "key.nu_blocks.fire",
         "key.forward", "key.back", "key.left", "key.right", "key.jump", "key.sprint", "key.sneak"};
@@ -50,6 +50,12 @@ public class TestKeys implements ClientModInitializer {
                 after--;
                 var sp = server.getPlayerList().getPlayers().get(0);
                 System.out.println("ZT after loaded=" + sp.connection.hasClientLoaded() + " busy=" + mc.player.isHandsBusy() + " server item=" + sp.getMainHandItem().getHoverName().getString() + " used=" + sp.getStats().getValue(net.minecraft.stats.Stats.ITEM_USED.get(sp.getMainHandItem().getItem())) + " mode=" + sp.gameMode() + " vehicle=" + sp.getVehicle() + " cooldown=" + sp.getCooldowns().isOnCooldown(sp.getMainHandItem()));
+            }
+            var atk = board.getOrCreatePlayerScore(ScoreHolder.forNameOnly("#atk"), o);      // 왼쪽 클릭 1번 (근접 공격)
+            if (atk.get() > 0) {
+                KeyMapping.click(InputConstants.getKey(KeyMapping.get("key.attack").saveString()));
+                atk.set(0);
+                System.out.println("ZT attack hit=" + (mc.hitResult == null ? "null" : mc.hitResult.getType()));
             }
             int cam = board.getOrCreatePlayerScore(ScoreHolder.forNameOnly("#cam"), o).get();      // 0 1인칭, 1 뒤, 2 앞
             if (cam != view) System.out.println("ZT cam " + cam + " was " + mc.options.getCameraType() + " entity " + mc.getCameraEntity());

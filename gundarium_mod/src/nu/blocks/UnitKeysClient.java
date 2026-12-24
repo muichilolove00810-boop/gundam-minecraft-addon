@@ -20,6 +20,7 @@ public class UnitKeysClient implements ClientModInitializer {
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(GundariumBlocks.ID, "units"));
         List<KeyMapping> keys = Stream.of(new Def("forward", 265), new Def("back", 264), new Def("left", 263), new Def("right", 262), new Def("up", 266), new Def("down", 267), new Def("fire", 345))
             .map(d -> KeyMappingHelper.registerKeyMapping(new KeyMapping("key." + GundariumBlocks.ID + "." + d.name(), d.key(), category))).toList();
+        ClientTickEvents.START_CLIENT_TICK.register(GearClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || !ClientPlayNetworking.canSend(UnitKeys.Keys.TYPE)) {
                 sent = 0;

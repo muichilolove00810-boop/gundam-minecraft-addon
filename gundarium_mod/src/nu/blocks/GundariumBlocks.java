@@ -55,6 +55,7 @@ public class GundariumBlocks implements ModInitializer {
         CreativeModeTabEvents.modifyOutputEvent(tab).register(out -> items.reversed().forEach(item -> out.prepend(item)));
         registerMaterials();
         UnitItem.register();
+        Gear.register();
         UnitKeys.register();
     }
 

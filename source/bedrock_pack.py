@@ -1,7 +1,7 @@
 # 베드락 애드온 묶기: python bedrock_pack.py <중간 폴더> <출력 폴더(gundam_bp, gundam_rp 가 들어갈 곳)>    (모델은 bedrock_export.py 가 먼저 만든다)
 import json, os, sys, glob, shutil, uuid, zipfile, struct, zlib, stats, damage
 HERE = os.path.dirname(os.path.abspath(__file__)); tmp, out = sys.argv[1:3]; BP, RP = f'{out}/gundam_bp', f'{out}/gundam_rp'; NU = HERE+'/../nu_gundam_resourcepack/assets/nu'
-VER = [0, 16, 3]; ENG = [1, 21, 100]; API = '2.0.0'; FV = '1.21.100'; FAM = 'gundam_mech'
+VER = [0, 17, 0]; ENG = [1, 21, 100]; API = '2.0.0'; FV = '1.21.100'; FAM = 'gundam_mech'
 uid = lambda n: str(uuid.uuid5(uuid.UUID('6ba7b811-9dad-11d1-80b4-00c04fd430c8'), 'gundam-bedrock/'+n))      # 다시 만들어도 같은 팩으로 인식되게 고정
 def w(p, d):
     os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w', encoding='utf8', newline='\n').write(d if isinstance(d, str) else json.dumps(d, ensure_ascii=False, indent=1))
@@ -179,6 +179,24 @@ for mt in MATS:      # 제작 재료 (자바 모드와 같은 그림, 이름, �
     w(f'{BP}/recipes/mat_{i}.json', {'format_version': '1.20.10', 'minecraft:recipe_shaped': {'description': {'identifier': f'gundam:mat_{i}'}, 'tags': ['crafting_table'], 'pattern': mt['pattern'], 'key': {c: BI(x) for c, x in mt['key'].items()}, 'unlock': [{'item': 'minecraft:iron_ingot'}, {'item': 'minecraft:copper_ingot'}], 'result': {'item': 'gundam:'+i, 'count': mt['count']}}})
 lang['gundam:gundam.group.mat'] = '건담 재료'
 for i, u in enumerate(GR): lang[f'gundam.group.u{i}'] = '건담 기체: '+u
+# ---------- 플레이어용 소형 무장 (자바 모드 gear_* 와 같은 이름, 제작법). 아이콘은 bedrock_gear.py 가 기체 무기 모델로 그린다. 쏘기·불·제트팩은 스크립트 ----------
+GE = json.load(open(f'{tmp}/_gear/gear.json', encoding='utf8')); os.makedirs(f'{RP}/textures/items/gear', exist_ok=True); GEARS = []      # gear.py 의 목록 (bedrock_gear.py 가 넘김: 이 파이썬에는 numpy 가 없다)
+GC = {'gear_beam_rifle': {'minecraft:durability': {'max_durability': 600}}, 'gear_beam_magnum': {'minecraft:durability': {'max_durability': 300}}, 'gear_bazooka': {'minecraft:durability': {'max_durability': 200}},
+      'gear_beam_saber': {'minecraft:damage': 8, 'minecraft:durability': {'max_durability': 1500}, 'minecraft:enchantable': {'slot': 'sword', 'value': 12}, 'minecraft:can_destroy_in_creative': False},
+      'gear_heat_hawk': {'minecraft:damage': 9, 'minecraft:durability': {'max_durability': 1500}, 'minecraft:enchantable': {'slot': 'axe', 'value': 12}, 'minecraft:can_destroy_in_creative': False},
+      'gear_shield': {'minecraft:allow_off_hand': True, 'minecraft:wearable': {'slot': 'slot.weapon.offhand', 'protection': 0}, 'minecraft:durability': {'max_durability': 900}},
+      'gear_jetpack': {'minecraft:wearable': {'slot': 'slot.armor.chest', 'protection': 3}, 'minecraft:durability': {'max_durability': 500}, 'minecraft:enchantable': {'slot': 'armor_torso', 'value': 10}}}
+for g in GE['GEAR']:
+    i = g['id']; shutil.copy(f'{tmp}/_gear/{i}.png', f'{RP}/textures/items/gear/{i}.png'); MTX['gundam_'+i] = {'textures': ['textures/items/gear/'+i]}; GEARS.append('gundam:'+i)
+    w(f'{BP}/items/{i}.json', {'format_version': FV, 'minecraft:item': {'description': {'identifier': 'gundam:'+i, 'menu_category': {'category': 'equipment', 'group': 'gundam:gundam.group.gear'}}, 'components': {
+        'minecraft:icon': {'textures': {'default': 'gundam_'+i}}, 'minecraft:max_stack_size': 1, 'minecraft:hand_equipped': g['kind'] in ('gun', 'blade'), 'minecraft:display_name': {'value': f'item.gundam:{i}.name'}, **GC[i]}}}); lang[f'item.gundam:{i}.name'] = g['ko']
+    pat, key = GE['RECIPE'][i]; kk = dict(A='gundam:gundarium_alloy', P='gundam:armor_plate', F='gundam:movable_frame', T='minecraft:tnt', B='minecraft:blaze_powder', R='minecraft:firework_rocket', **{str(n): f'gundam:reactor_{n}' for n in range(1, 6)})
+    w(f'{BP}/recipes/{i}.json', {'format_version': '1.20.10', 'minecraft:recipe_shaped': {'description': {'identifier': 'gundam:'+i}, 'tags': ['crafting_table'], 'pattern': pat, 'key': {c: {'item': kk[c]} for c in set(''.join(pat)) - {' '}}, 'unlock': [{'item': 'gundam:gundarium_alloy'}], 'result': {'item': 'gundam:'+i, 'count': 1}}})
+assert all(f'gundam:{x["id"]}' in [f'gundam:{m["id"]}' for m in MATS] for x in [{'id': 'gundarium_alloy'}, {'id': 'armor_plate'}, {'id': 'movable_frame'}]+[{'id': f'reactor_{n}'} for n in range(1, 6)])
+lang['gundam:gundam.group.gear'] = '건담 소형 무장'
+os.makedirs(f'{RP}/textures/models/armor', exist_ok=True); open(f'{RP}/textures/models/armor/gundam_jetpack.png', 'wb').write(zipfile.ZipFile(glob.glob(f'{HERE}/../완성본/자바/gundam-java-*.jar')[0]).read('assets/nu_blocks/textures/entity/equipment/humanoid/jetpack.png'))      # 자바 모드와 같은 등짐 그림 (64x32 갑옷 층)
+w(f'{RP}/attachables/gear_jetpack.json', {'format_version': '1.10.0', 'minecraft:attachable': {'description': {'identifier': 'gundam:gear_jetpack', 'materials': {'default': 'armor', 'enchanted': 'armor_enchanted'},
+    'textures': {'default': 'textures/models/armor/gundam_jetpack', 'enchanted': 'textures/misc/enchanted_item_glint'}, 'geometry': {'default': 'geometry.humanoid.armor.chestplate'}, 'scripts': {'parent_setup': 'variable.chest_layer_visible = 0.0;'}, 'render_controllers': ['controller.render.armor']}}})
 # ---------- 건다리움 블록 (자바 모드 gundarium-blocks 와 같은 모양, 이름, 제작법) ----------
 JAR = glob.glob(f'{HERE}/../gundarium_mod/gundarium-blocks-*.jar')[0]; BG = {'armor': [], 'vent': [], 'psycho': []}
 with zipfile.ZipFile(JAR) as z:
@@ -196,7 +214,7 @@ w(f'{RP}/textures/terrain_texture.json', {'resource_pack_name': 'gundam', 'textu
 w(f'{RP}/blocks.json', {'format_version': '1.21.40', **{'gundam:'+b['id']: {'sound': 'metal'} for b in BL}})
 w(f'{BP}/recipes/gundarium.json', {'format_version': '1.20.10', 'minecraft:recipe_shaped': {'description': {'identifier': 'gundam:gundarium'}, 'tags': ['crafting_table'], 'pattern': ['###', '#C#', '###'], 'key': {'#': {'item': 'minecraft:iron_ingot'}, 'C': {'item': 'minecraft:copper_ingot'}}, 'unlock': [{'item': 'minecraft:iron_ingot'}], 'result': {'item': 'gundam:nu_white_armor', 'count': 4}}})
 for k, ko in (('armor', '건다리움 장갑'), ('vent', '건다리움 방열 장갑'), ('psycho', '사이코 프레임')): lang[f'gundam:gundam.group.b_{k}'] = ko
-w(f'{BP}/item_catalog/crafting_item_catalog.json', {'format_version': '1.21.60', 'minecraft:crafting_items_catalog': {'categories': [{'category_name': 'equipment', 'groups': [{'group_identifier': {'icon': v[0], 'name': f'gundam:gundam.group.u{i}'}, 'items': v} for i, v in enumerate(GR.values())]},
+w(f'{BP}/item_catalog/crafting_item_catalog.json', {'format_version': '1.21.60', 'minecraft:crafting_items_catalog': {'categories': [{'category_name': 'equipment', 'groups': [{'group_identifier': {'icon': v[0], 'name': f'gundam:gundam.group.u{i}'}, 'items': v} for i, v in enumerate(GR.values())]+[{'group_identifier': {'icon': GEARS[0], 'name': 'gundam:gundam.group.gear'}, 'items': GEARS}]},
     {'category_name': 'construction', 'groups': [{'group_identifier': {'icon': v[0], 'name': f'gundam:gundam.group.b_{k}'}, 'items': v} for k, v in BG.items()]},
     {'category_name': 'items', 'groups': [{'group_identifier': {'icon': 'gundam:'+MATS[-1]['id'], 'name': 'gundam:gundam.group.mat'}, 'items': ['gundam:'+mt['id'] for mt in MATS]}]}]}})      # 생성 알은 장비 탭, 재료는 아이템 탭에 따로 묶는다
 for i in range(len(GR)): lang[f'gundam:gundam.group.u{i}'] = lang[f'gundam.group.u{i}']
@@ -206,7 +224,7 @@ for k, (ko, tex) in IT.items():
     w(f'{BP}/items/{k}.json', {'format_version': FV, 'minecraft:item': {'description': {'identifier': 'gundam:w_'+k, 'menu_category': {'category': 'none'}}, 'components': {'minecraft:icon': {'textures': {'default': 'gundam_'+k}}, 'minecraft:max_stack_size': 1, 'minecraft:hand_equipped': False, 'minecraft:display_name': {'value': f'item.gundam:w_{k}'}}}}); lang[f'item.gundam:w_{k}'] = ko
 w(f'{RP}/textures/item_texture.json', {'resource_pack_name': 'gundam', 'texture_name': 'atlas.items', 'texture_data': {'gundam_'+k: {'textures': ['textures/items/'+t]} for k, (_, t) in IT.items()}|EGG|MTX})
 w(f'{BP}/cameras/presets/chase.json', {'format_version': '1.21.90', 'minecraft:camera_preset': {'identifier': 'gundam:chase', 'inherit_from': 'minecraft:follow_orbit', 'radius': 34, 'entity_offset': [0, 0, 0], 'view_offset': [0, 0]}})
-SND = {'beam_rifle': ['beam_rifle1', 'beam_rifle2', 'beam_rifle3'], 'beam_hit': ['beam_hit'], 'bazooka': ['bazooka'], 'explosion': ['explosion1', 'explosion2', 'explosion3'], 'vulcan': ['vulcan1', 'vulcan2', 'vulcan3'], 'funnel_fire': ['funnel_fire1', 'funnel_fire2', 'funnel_fire3'], 'funnel_launch': ['funnel_launch'], 'saber_on': ['saber_on'], **{x: [x] for x in ('barrier', 'dock', 'undock')}, 'saber_swing': ['saber_swing1', 'saber_swing2'], 'step': ['step1', 'step2', 'step3', 'step4'], 'boot': ['boot']}
+SND = {'beam_rifle': ['beam_rifle1', 'beam_rifle2', 'beam_rifle3'], 'beam_hit': ['beam_hit'], 'bazooka': ['bazooka'], 'explosion': ['explosion1', 'explosion2', 'explosion3'], 'vulcan': ['vulcan1', 'vulcan2', 'vulcan3'], 'funnel_fire': ['funnel_fire1', 'funnel_fire2', 'funnel_fire3'], 'funnel_launch': ['funnel_launch'], 'saber_on': ['saber_on'], **{x: [x] for x in ('barrier', 'dock', 'undock')}, 'saber_swing': ['saber_swing1', 'saber_swing2'], 'step': ['step1', 'step2', 'step3', 'step4'], 'boot': ['boot'], **{x: [x] for x in ('saber_hit', 'jet_loop', 'shield_block')}}
 w(f'{RP}/sounds/sound_definitions.json', {'format_version': '1.20.20', 'sound_definitions': {'gundam.'+k: {'category': 'player', 'max_distance': 96., 'sounds': [f'sounds/gundam/{x}' for x in v]} for k, v in SND.items()}}); os.makedirs(f'{RP}/sounds/gundam', exist_ok=True)
 for x in sum(SND.values(), []): shutil.copy(f'{NU}/sounds/{x}.ogg', f'{RP}/sounds/gundam/{x}.ogg')
 for p in (BP, RP):
