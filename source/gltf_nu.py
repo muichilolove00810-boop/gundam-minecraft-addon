@@ -73,6 +73,12 @@ AN = {
     'saber': [(0, S0), (10, fp(r='rch_saber')), (18, fp(r='saber')), (24, fp(r='swing_a')), (28, fp(r='swing_b')), (32, fp(r='swing_c')), (36, fp(r='swing_d')), (44, fp(r='saber')), (54, fp(r='rce_saber')), (64, S0)],
     'funnel': [(0, S0), (10, fp(f='launch')), (22, fp(f='orbit_a', r='rifle', l='raise')), (34, fp(f='orbit_b', r='rifle', l='raise')), (46, fp(f='orbit_a', r='rifle', l='raise')), (58, fp(f='launch')), (68, S0)],
 }
+def wx(P, dz=0., lean=0.):      # 몸 전체를 위로 dz(m) 올리고 허리를 중심으로 앞으로 lean 도 숙인다 (블렌더 좌표: 앞 -Y, 위 +Z)
+    c = next((m.to_translation() for q, (m, h) in P.items() if q == 'waist' and not h), Vector((0, 0, 0)))
+    W_ = Matrix.Translation((0, 0, dz))@Matrix.Translation(c)@Matrix.Rotation(np.radians(lean), 4, 'X')@Matrix.Translation(-c)
+    return {q: (W_@m, h) for q, (m, h) in P.items()}
+AN['takeoff'] = [(0, S0), (8, fp(2, 'crouch')), (12, fp(2, 'crouch', j='b')), (18, wx(fp(j='b'), 3., 4)), (28, wx(fp(1, 'fly', j='b'), 7.)), (36, wx(fp(1, 'fly', j='a'), 8.))]
+AN['dash'] = [(0, wx(fp(1, 'fly_b', j='b'), 0, 39)), (8, wx(fp(1, 'fly', j='b'), .3, 36)), (16, wx(fp(1, 'fly_b', j='b'), 0, 39))]
 # ---------- 장면 ----------
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = FPS; id = MECH
 rest = {}      # 기준 자세: 서 있을 때, 숨어 있으면 처음 보이는 자세 (크기 0 행렬은 기준이 될 수 없다)

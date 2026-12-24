@@ -65,7 +65,7 @@ for id in ids:
     mel = bool(u.get('mel')); m_ = 'm' if mel else ''
     def P(leg='stand', r='stand', l='stand', h='mid', f='stow', j='off', body=0):
         r = {'stand': m_+'stand', 'idle': m_+'idle', 'arm_a': m_+'arm_a', 'arm_b': m_+'arm_b', 'mega': m_+'mega', 'mega_k': m_+'mega_k'}.get(r, r)
-        p = {**M.LEGS[leg], **M.RIGHT[r if r in M.RIGHT else m_+'stand'], **M.LEFT[l], **M.HEAD[h], **M.FUN[f], **M.JET[j]}; p['_body'] = M.BODY[body]; return p
+        p = {**M.LEGS[leg], **M.RIGHT[r if r in M.RIGHT else m_+'stand'], **M.LEFT[l], **M.HEAD[h], **M.FUN[f], **M.JET[j]}; p['_body'] = M.BODY[body] if isinstance(body, int) else body; return p
     S0 = P(); wn = {k[0] if isinstance(k, list) else {'1': 'melee', '2': 'beam'}[s] for s, k in u['w'].items()}
     AN = {      # 이름: [(프레임, 자세)] (반복 동작은 처음 자세로 끝난다)
         'idle': [(0, S0), (24, P(r='idle', l='idle')), (48, S0)],
@@ -82,6 +82,15 @@ for id in ids:
         AN['saber'] = [(0, S0), (10, P(r='rch_saber')), (18, P(r='saber')), (24, P(r='swing_a')), (28, P(r='swing_b')), (32, P(r='swing_c')), (36, P(r='swing_d')), (44, P(r='saber')), (54, P(r='rce_saber')), (64, S0)]
     if 'mega' in wn or mel: AN['mega'] = [(0, S0), (12, P(r='mega', l='aim')), (18, P(r='mega_k', l='aim')), (30, P(r='mega', l='aim')), (42, S0)]
     if any(p.startswith('funnel') for p in u['parts']): AN['funnel'] = [(0, S0), (10, P(f='launch')), (22, P(f='orbit_a', r='arm_a', l='raise')), (34, P(f='orbit_b', r='arm_a', l='raise')), (46, P(f='orbit_a', r='arm_a', l='raise')), (58, P(f='launch')), (68, S0)]
+    def sweep(p, k=1.):      # 빠른 비행: 팔을 뒤로 젖힌다
+        p = {q: dict(v) if isinstance(v, dict) else v for q, v in p.items()}
+        for q, r in (('uarmL', (38*k, 0, 12)), ('uarmR', (38*k, 0, -12)), ('farmL', (-12, 0, 0)), ('farmR', (-12, 0, 0))):
+            if q in p: p[q] = {**p[q], 'r': r}
+        return p
+    # 날아오르기: 웅크렸다가 분사하며 약 8 m 위로 (마지막 자세가 비행 자세라 fly 로 이어진다)
+    AN['takeoff'] = [(0, S0), (8, P('crouch', body=2)), (12, P('crouch', j='b', body=2)), (18, P(j='b', body=(3., 4))), (28, P('fly', j='b', body=(7., 12))), (36, P('fly', j='a', body=(8., 16)))]
+    # 빠르게 앞으로 날기 (반복): 크게 숙이고 다리를 뒤로 뻗는다
+    AN['dash'] = [(0, sweep(P('fly_b', j='b', body=(0, 55)))), (8, sweep(P('fly', j='b', body=(.3, 52)), .85)), (16, sweep(P('fly_b', j='b', body=(0, 55))))]
     AN['down'] = [(0, S0), (10, None), (40, None), (60, S0)]      # 쓰러짐 (ms_preview.py pose down 과 같은 값)
     dn = {k: dict(v) for k, v in S0.items() if k != '_body'}; dn['_body'] = (-9.6, -78)
     for k, d in (('uarmL', (-30, 0, 40)), ('uarmR', (-30, 0, -40)), ('thighL', (12, 0, 6)), ('thighR', (17, 0, -6))): dn.setdefault(k, {}); dn[k]['r'] = tuple(a+b for a, b in zip(dn[k].get('r', (0, 0, 0)), d))
@@ -143,9 +152,13 @@ for id in ids:
         for (fa, pa), (fb, pb) in zip(ks, ks[1:]):
             for f_ in range(fa, fb): s = (f_-fa)/(fb-fa); fr_.append((f_, M.world(lerp(pa, pb, s*s*(3-2*s)))))
         fr_.append((ks[-1][0], M.world(ks[-1][1]))); clip(name, fr_)
+    if TFS and TR.TF[id] in TR.FLY:      # 변신한 비행 형태로 날기 (반복)
+        mn = d_['main']; b0 = mn.get('_body', (0, 0)); sw = {'saber': dict(TR.MEL), 'blade': {}} if mel else {}; fr_ = []
+        for f_ in range(25): s_ = (1-np.cos(f_/24*2*np.pi))/2; fr_.append((f_, TR.world({**mn, **sw, '_body': (b0[0]+.4*s_, b0[1])})))
+        clip('tf_fly', fr_)
     if TFS: clip('transform', [(f_, TFS(min(1, f_/48))) for f_ in range(0, 61)]+[(60+f_, TFS(max(0, 1-f_/48))) for f_ in range(1, 61)])
     ad_.action = None
     for p in parts: pbs[p].matrix_basis = Matrix.Identity(4)
     bpy.ops.export_scene.gltf(filepath=f'{out}/{id}.glb', export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_skins=True, export_yup=True, export_apply=False, export_force_sampling=True, export_frame_step=1, export_optimize_animation_size=True, export_image_format='AUTO')
-    done += 1; print('GLB', id, len(parts), 'parts', W, 'x', H, 'tex', len(AN)+bool(TFS), 'clips', flush=True)
+    done += 1; print('GLB', id, len(parts), 'parts', W, 'x', H, 'tex', len(AN)+bool(TFS)+bool(TFS and TR.TF[id] in TR.FLY), 'clips', flush=True)
 print('GLTF', uni, done)
