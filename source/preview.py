@@ -11,14 +11,18 @@ for o in list(sc.objects):
 read = lambda f: open(f'{F}/{f}.mcfunction', encoding='utf8').read()
 X = Matrix([[1,0,0,0],[0,0,-1,0],[0,1,0,0],[0,0,0,1]])
 SEAT = float(re.search(r'summon item_display ~ ~([\d.]+)', read('spawn_here'))[1])
+sys.path.insert(0, P+'/source'); import textures as T_
 mats = {}; objs = {}
 def mat(n, glow, tint=16777215):      # tint: 아이템 정의의 도색 틴트 (게임처럼 텍스처에 곱한다)
     k = (n, glow, tint)
     if k not in mats:
         fp = f'{A}/textures/item/{n}.png'; m = bpy.data.materials.new(f'mc_{n}_{glow}_{tint}'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; L = nt.links.new
-        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(fp, check_existing=True); t.interpolation = 'Closest'
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(fp, check_existing=True); t.interpolation = 'Linear' if re.fullmatch(r'p\d+', n) else 'Closest'
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; mx.inputs[7].default_value = (*[(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4) for x in ((tint >> 16)/255, (tint >> 8 & 255)/255, (tint & 255)/255)], 1)
-        L(t.outputs[0], mx.inputs[6]); L(mx.outputs[2], b.inputs['Base Color']); L(t.outputs[1], b.inputs['Alpha']); b.inputs['Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = .08
+        L(t.outputs[0], mx.inputs[6]); L(mx.outputs[2], b.inputs['Base Color'])
+        if re.fullmatch(r'p\d+', n): T_.edge_image(t.image, np); gt = nt.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = .5; L(t.outputs[1], gt.inputs[0]); L(gt.outputs[0], b.inputs['Alpha'])      # 면 모양 페이지: 가장자리 거리 알파 (item.fsh 와 같다)
+        else: L(t.outputs[1], b.inputs['Alpha'])
+        b.inputs['Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = .08
         if glow: L(mx.outputs[2], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = {15: 1.1, 14: .9}.get(glow, .3)
         fr = 1
         if os.path.exists(fp+'.mcmeta'): fr = t.image.size[1]//json.load(open(fp+'.mcmeta'))['animation']['height']

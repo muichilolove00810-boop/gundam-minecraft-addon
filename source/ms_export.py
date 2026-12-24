@@ -17,12 +17,12 @@ def smooth(sx, sy):
     g = np.real(np.fft.ifft2(f*np.exp(-2*np.pi**2*((fx*sx)**2+(fy*sy)**2)))); return g/g.std()
 BRUSH = .009*smooth(48, 48)      # 매끈한 도장: 픽셀 잡음·흠집·마모 없이 아주 넓은 명암만
 def paint(st, W, H, poly, seed):
-    yy, xx = np.mgrid[0:H, 0:W]+.5; d = np.full((H, W), 1e9); n = len(poly)
+    yy, xx = np.mgrid[0:H, 0:W]+.5; d = np.full((H, W), 1e9); n = len(poly); nx = np.zeros((H, W)); ny = np.zeros((H, W))
     for i in range(n):
         a, b = poly[i], poly[(i+1) % n]; e = b-a; l = np.hypot(*e)
-        if l > 1e-6: d = np.minimum(d, (e[0]*(yy-a[1])-e[1]*(xx-a[0]))/l)
-    mask = np.ones((H, W), bool) if (d > -.75).all() else d > -.6; rng = np.random.default_rng(zlib.crc32(seed.encode()))
-    if st == 'f': v = .86+.14*np.clip(d/max(d.max(), 1), 0, 1); v[d < 1.2] *= .9; return np.dstack([v*255, mask*255.])
+        if l > 1e-6: di = (e[0]*(yy-a[1])-e[1]*(xx-a[0]))/l; k = di < d; d = np.where(k, di, d); nx = np.where(k, -e[1]/l, nx); ny = np.where(k, e[0]/l, ny)      # 가장 가까운 모서리와 그 안쪽 방향
+    rect = (d > -.75).all(); fin = lambda g: np.dstack([np.repeat(g[..., None], 3, 2), np.full((H, W), 255.)]) if rect else T.edge_pack(np.repeat(g[..., None], 3, 2), d, nx, ny); rng = np.random.default_rng(zlib.crc32(seed.encode()))
+    if st == 'f': v = .86+.14*np.clip(d/max(d.max(), 1), 0, 1); v[d < 1.2] *= .9; return fin(v*255)
     ox, oy = rng.integers(0, NM, 2); g = np.ix_((np.arange(H)+oy) % NM, (np.arange(W)+ox) % NM); lt = st == 'l'
     v = (1+BRUSH[g])*np.linspace(1.03, .955, H)[:, None]
     def line(h, p, a, b):
@@ -53,11 +53,11 @@ def paint(st, W, H, poly, seed):
                 for xx_, yy_ in ((x+2, y+2), (x+w_-3, y+2), (x+2, y+h_-3), (x+w_-3, y+h_-3)): v[yy_:yy_+2, xx_:xx_+2] *= .85
     e1, e2 = (1.07, .92) if lt else (1.14, .95)
     if min(W, H) > 5: v *= 1+(e1-1)*np.exp(-(np.maximum(d, 0)/1.1)**2)+(e2-1)*np.exp(-((d-2.)/.9)**2)      # 둥근 모서리: 계단 없이 번지는 하이라이트
-    return np.dstack([np.clip(v/HEAD[st], 0, 1)*255, mask*255.])
+    return fin(np.clip(v/HEAD[st], 0, 1)*255)
 def png(path, a):
     a = np.clip(a, 0, 255).astype(np.uint8); h, w, c = a.shape; raw = b''.join(b'\0'+a[i].tobytes() for i in range(h)); import struct
     ck = lambda t, d: struct.pack('>I', len(d))+t+d+struct.pack('>I', zlib.crc32(t+d))
-    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 4, 0, 0, 0))+ck(b'IDAT', zlib.compress(raw, 9))+ck(b'IEND', b''))
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, {1: 0, 2: 4, 3: 2, 4: 6}[c], 0, 0, 0))+ck(b'IDAT', zlib.compress(raw, 9))+ck(b'IEND', b''))
 # ---------- 공유 사각 패널 ----------
 SZ = [2, 3, 4, 6, 8, 11, 16, 22, 32, 44, 64, 90, 128, 180]; OFF = np.cumsum([0]+[s+2 for s in SZ]); BLK = 640
 def snap(x): return int(np.argmin([abs(np.log(max(x, 1)/s)) for s in SZ]))
@@ -66,12 +66,12 @@ def rect_uv(st, i, j, var):      # 블록: l0~3 d0~3 f
 if uni == 'common':
     png(f'{A}/textures/item/dmg.png', damage.texture())
     g_ = (np.mgrid[0:32, 0:32]+.5)/16-1; r_ = np.clip(1-(g_[0]**2+g_[1]**2), 0, 1)**1.6; png(f'{A}/textures/item/glow.png', np.dstack([np.full((32, 32), 255.), r_*190]))
-    pg = np.zeros((PAGE, PAGE, 2))
+    pg = np.zeros((PAGE, PAGE, 4))
     for st in 'ldf':
         for var in range(4 if st != 'f' else 1):
             for i, W in enumerate(SZ):
                 for j, H in enumerate(SZ):
-                    x, y, *_ = rect_uv(st, i, j, var); pg[y-1:y+H+1, x-1:x+W+1] = np.pad(paint(st, W, H, np.array([(0, 0), (W, 0), (W, H), (0, H)], float), f'{st}{W}x{H}{var}'), ((1, 1), (1, 1), (0, 0)), 'edge')
+                    x, y, *_ = rect_uv(st, i, j, var); pg[y-1:y+H+1, x-1:x+W+1] = T.edge_pad(paint(st, W, H, np.array([(0, 0), (W, 0), (W, H), (0, H)], float), f'{st}{W}x{H}{var}'))
     png(f'{A}/textures/item/r0.png', pg)
 # ---------- 면 ----------
 L0 = np.array([.2, 1, -.7]); L0 /= np.linalg.norm(L0); L1 = np.array([-.2, 1, .7]); L1 /= np.linalg.norm(L1)
@@ -212,8 +212,8 @@ def main():
             if pg is None: used.append(0); pg = len(used)-1
             sh = [pg, used[pg], H, 0]; used[pg] += H; shelves.append(sh)
         shapes[k] = (sh[0], sh[3]+1, sh[1]+1); sh[3] += W
-    hs = [min(PAGE, -(-x//64)*64) for x in used]; pages = [np.zeros((h, PAGE, 2)) for h in hs]
-    for k in ks: pg, x, y = shapes[k]; pages[pg][y-1:y+k[3]+1, x-1:x+k[2]+1] = np.pad(paint(k[1], k[2], k[3], np.array(k[5], float)/k[4]*[k[2], k[3]], str(k)), ((1, 1), (1, 1), (0, 0)), 'edge')
+    hs = [min(PAGE, -(-x//64)*64) for x in used]; pages = [np.zeros((h, PAGE, 4)) for h in hs]
+    for k in ks: pg, x, y = shapes[k]; pages[pg][y-1:y+k[3]+1, x-1:x+k[2]+1] = T.edge_pad(paint(k[1], k[2], k[3], np.array(k[5], float)/k[4]*[k[2], k[3]], str(k)))
     for i, p in enumerate(pages):
         if ks: png(f'{A}/textures/item/{uni}{i}.png', p)
     def uv(k, fl):

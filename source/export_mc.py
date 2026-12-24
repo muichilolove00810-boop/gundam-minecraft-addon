@@ -32,17 +32,17 @@ def shade(n):       # 게임은 법선을 6방향으로 뭉뚱그리므로 실�
     a = np.zeros(3); i = np.argmax(np.abs(n)); a[i] = np.sign(n[i]); return float(np.clip((lit(n)+.35)/(lit(a)+.35), .8, 1.22))
 def paint(col, W, H, poly, sh, part):
     base = np.array([int(T.PAL[col][i:i+2], 16) for i in (0, 2, 4)], float); lum = base.mean()/255
-    yy, xx = np.mgrid[0:H, 0:W]+.5; d = np.full((H, W), 1e9); n = len(poly)
+    yy, xx = np.mgrid[0:H, 0:W]+.5; d = np.full((H, W), 1e9); n = len(poly); nx = np.zeros((H, W)); ny = np.zeros((H, W))
     for i in range(n):
         a, b = poly[i], poly[(i+1) % n]; e = b-a; l = np.hypot(*e)
         if l < 1e-6: continue
-        d = np.minimum(d, (e[0]*(yy-a[1])-e[1]*(xx-a[0]))/l)
-    rect = (d > -.75).all(); mask = np.ones((H, W), bool) if rect else d > -.6
+        di = (e[0]*(yy-a[1])-e[1]*(xx-a[0]))/l; k = di < d; d = np.where(k, di, d); nx = np.where(k, -e[1]/l, nx); ny = np.where(k, e[0]/l, ny)      # 가장 가까운 모서리와 그 안쪽 방향
+    rect = (d > -.75).all(); fin = lambda img: np.dstack([np.clip(img, 0, 255), np.full((H, W), 255.)]) if rect else T.edge_pack(np.clip(img, 0, 255), d, nx, ny)      # 가장자리 선 숨기기 (textures.edge_pack)
     rng = np.random.default_rng(zlib.crc32(f'{col}{W}x{H}{np.round(poly).tolist()}'.encode()))
     if col in FLAT:
         v = np.ones((H, W)); v[d < 1.5] *= .82; img = base*v[..., None]
         if col != 'labels': img += np.clip(d/max(d.max(), 1), 0, 1)[..., None]*40
-        return np.dstack([np.clip(img, 0, 255), mask*255])
+        return fin(img)
     ox, oy = rng.integers(0, NM, 2); ix = (np.arange(W)+ox) % NM; iy = (np.arange(H)+oy) % NM; g = np.ix_(iy, ix)
     v = (1+BRUSH[g])*sh*np.linspace(1.03, .955, H)[:, None]
     def line(h, p, a, b):
@@ -71,7 +71,7 @@ def paint(col, W, H, poly, sh, part):
     if big and col == 'white' and W > 40 and H > 30 and rng.random() < .5:      # 작은 주의 마킹
         x, y = int(rng.uniform(.15, .6)*W), int(rng.uniform(.2, .75)*H); c = np.array([176, 52, 58.]) if rng.random() < .5 else np.array([96, 100, 108.])
         if d[y, x] > 5 and d[min(y+4, H-1), min(x+10, W-1)] > 4: img[y, x:x+10] = c; img[y+2, x:x+6] = c; img[y:y+3, x-3:x-1] = c
-    return np.dstack([np.clip(img, 0, 255), mask*255])
+    return fin(img)
 
 # ---------- 면 수집 ----------
 def faces_of(part):
@@ -133,7 +133,7 @@ for key, pp, part in jobs:
         if pg is None: pages.append(np.zeros((PAGE, PAGE, 4))); pg = len(pages)-1
         sh = [pg, top.get(pg, 0), H, 0]; shelves.append(sh)
     x, y = sh[3]+1, sh[1]+1; sh[3] += W; img = paint(key[0], key[1], key[2], pp, key[4], part)
-    pages[sh[0]][y-1:y+key[2]+1, x-1:x+key[1]+1] = np.pad(img, ((1, 1), (1, 1), (0, 0)), 'edge'); cache[key] = (sh[0], x, y)
+    pages[sh[0]][y-1:y+key[2]+1, x-1:x+key[1]+1] = T.edge_pad(img); cache[key] = (sh[0], x, y)
 for i, p in enumerate(pages): T.png(f'{A}/textures/item/p{i}.png', p)
 screens.build(f'{A}/textures/item', M.CFG)
 

@@ -1,9 +1,9 @@
 # 218기 미리보기: 내보낸 모델 JSON 을 그대로 읽어 8기씩 한 장(정면+후면)으로 렌더
 # blender -b --factory-startup --python ms_preview.py -- <리소스팩> <메타 폴더> <출력 폴더> <세계관> [id...] [--pose 자세이름]
 # --icon: 시트 대신 아이템 아이콘(머리만, 투명 배경, 64px)을 <출력 폴더>/<id>.png 로
-import sys, os, json, bpy, numpy as np
+import sys, os, re, json, bpy, numpy as np
 os.environ['MECH'] = 'base'; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import model as M, transform as TR, classes as CLX, copy
+import model as M, transform as TR, classes as CLX, copy, textures as T_
 from mathutils import Matrix, Vector
 a = sys.argv[sys.argv.index('--')+1:]; rp, metad, out, uni, *ids = a; pz = 'stand'
 if '--pose' in ids: i = ids.index('--pose'); pz = ids[i+1]; del ids[i:i+2]
@@ -19,7 +19,11 @@ def mat(t, g):
     if (t, g) not in mats:
         m = bpy.data.materials.new(t); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; L = nt.links.new; tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(f'{A}/textures/item/{t}.png' if '/' in t else f'{A}/textures/item/{t}.png', check_existing=True); tx.image.colorspace_settings.name = 'sRGB'; tx.interpolation = 'Closest'
         at = nt.nodes.new('ShaderNodeVertexColor'); at.layer_name = 'Col'; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1
-        L(tx.outputs[0], mx.inputs[6]); L(at.outputs[0], mx.inputs[7]); L(mx.outputs[2], b.inputs['Base Color']); L(tx.outputs[1], b.inputs['Alpha']); b.inputs['Roughness'].default_value = .8; b.inputs['Specular IOR Level'].default_value = .1
+        L(tx.outputs[0], mx.inputs[6]); L(at.outputs[0], mx.inputs[7]); L(mx.outputs[2], b.inputs['Base Color'])
+        if re.fullmatch(r'[a-z_]+\d+', t):      # 면 모양 페이지: 가장자리 거리 알파를 이어 읽어 0.5 에서 자른다 (게임 item.fsh 와 같다)
+            T_.edge_image(tx.image, np); tx.interpolation = 'Linear'; gt = nt.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = .5; L(tx.outputs[1], gt.inputs[0]); L(gt.outputs[0], b.inputs['Alpha'])
+        else: L(tx.outputs[1], b.inputs['Alpha'])
+        b.inputs['Roughness'].default_value = .8; b.inputs['Specular IOR Level'].default_value = .1
         if g: L(mx.outputs[2], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.
         mats[t, g] = m
     return mats[t, g]

@@ -253,7 +253,7 @@ def ok(l):
     return r
 cp = [q for q in (f"{MC}/libraries/{l['downloads']['artifact']['path']}" for l in j['libraries'] if ok(l) and 'artifact' in l.get('downloads', {})) if os.path.exists(q)]+[f'{MC}/versions/{VER}/{VER}.jar']
 MAIN = j['mainClass']
-if A.keys or A.scene:      # Fabric 으로 띄우고 우리 모드와 키 입력 모드를 넣는다
+if A.keys or A.scene or A.bundle:      # Fabric 으로 띄우고 우리 모드와 키 입력 모드를 넣는다
     FV = 'fabric-loader-0.20.1-26.3'; q = json.load(open(f'{MC}/versions/{FV}/{FV}.json', encoding='utf8')); MAIN = q['mainClass']; have = {tuple(l['name'].split(':')[:2]) for l in q['libraries']}; fl = []
     for l in q['libraries']: g_, a_, v_ = l['name'].split(':')[:3]; c_ = f"{MC}/libraries/{g_.replace('.', '/')}/{a_}/{v_}/{a_}-{v_}.jar"; fl.append(c_ if os.path.exists(c_) else f'{P}/test_instance/loader/{os.path.basename(c_)}')
     drop_ = {f"{a}-" for _, a in have}; cp = fl+[c for c in cp if not any(os.path.basename(c).startswith(d) and os.path.basename(c)[len(d):][:1].isdigit() for d in drop_)]; os.makedirs(G+'/mods')
