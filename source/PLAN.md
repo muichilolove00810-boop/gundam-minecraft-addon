@@ -1,4 +1,4 @@
-# 진행 상태 (마지막 수정: 2026-12-25)
+# 진행 상태 (마지막 수정: 2026-12-27)
 표시: [x] 끝남 / [~] 진행 중 / [ ] 할 것. 단계가 끝날 때마다 이 파일을 고친다.
 
 ## 이미 한 것
@@ -157,6 +157,15 @@
   - 게임 시험 ore 장면: 돌 광석 17·심층암 광석 20 생성, 철·다이아 곡괭이로 캐면 원석, 합금·굽기·블록 제작법 있음, 실패 0
 
 - [x] 변신 모델 + 변신 애니메이션 묶음 (2026-12-25): 건담_변신_모델_애니메이션.zip = 몸을 접는 변신 75 GLB (transform 0~60 변신 / 60~120 복귀, tf_fly 56) + 모습 변신 11쌍 (형태 GLB 11개를 새로 뽑음, build_gltf.sh 가 _forms_* 도 뽑게) + 합체 4 + 변신 사진 86 + 읽어보기. GitHub 릴리스 transform-models-2026-12-25
+- [x] NeoForge 1.21.1 통합 모드 (2026-12-27): Create 애드온 + 기체 335종을 모드 하나로 (gundam-neoforge-2.0.0.jar, create_addon/)
+  - neo_port.py: 26.3 데이터팩·리소스팩 -> 1.21.1 (함수 25265, 조건 84, 구조물 469, 우주 차원 밀도 함수·소음·표면 규칙, 아이템 모델 정의·모델은 assets/<ns>/nu26/)
+  - 모드가 대신하는 것: 컴포넌트 nu_blocks:model / cmd / overlay, rotate 명령, camera_distance 속성, 입력 조건 nu_blocks:input + 키 패킷, 밀도 함수 gradient·sqrt
+  - 클라이언트: Nu26 (26.3 모델 그리기: 축 여러 개 회전, 색, 빛, 움직이는 그림, 1인칭 숨김), 조종석 화면 덮개, 카메라 거리
+  - 생성알 탭: 세기 17개, 탭 안은 진영별 (factions.py, 진영 이름표 아이템). 광물·키트 제작법(335)·광맥(biome_modifier) 포함
+  - 소형 무장 7종 (NuGear, 모양은 Nu26), 두 손 겨누기 자세, 제트팩 비행
+  - 서버 시험: 함수 불러오기 오류 0, 제작법 오류 0. 클라이언트 자동 점검 NuSelfTest (-PnuSelftest=대본): 탭 6개, ν·유니콘·엑시아·사자비 소환·탑승·조종석 화면·3인칭, 소형 무장 7종 손·3인칭·발사, 오류 0
+  - 결과: 완성본/네오포지 1.21.1/gundam-neoforge-2.0.0.jar (예전 create 애드온 jar 는 지움), create_instance/mods 에도
+  - [ ] 조종석 안 기체 팔·조종간은 아직 1.21.1 에 없음 / [ ] 사람이 직접 조종해 보기
 ## 할 것 (모델)
 - [x] 유니콘 2차: 얼굴 좁게 + 볼 가드, 가슴 위 각진 장갑, 무릎 장갑 (밴시도 같은 몸)
 - [ ] 유니콘 3차: 다음 기체도 자료집 사진에 맞추기
@@ -174,6 +183,7 @@
 ## 만드는 법
 - build.sh (전체) / build_ms.sh (내장 기체 + 팩) / build_ms.sh uc fc ... (고른 세계관 모델만) / build_ms.sh dp (명령만) -> check.py -> game_test.py (실제 게임) -> sync_test.sh
 - 데이터팩만: build_dp.sh. 제작법: kits.py (build_ms.sh 가 부름) -> game_test.py --kits. 전투·체력: game_test.py --combat nu,zeta. 우주: game_test.py --space nu --planets mars,earth. 모드: build_icons.sh -> build_mod.sh
+- 네오포지 1.21.1: build_create.sh (create_addon.py + neo_port.py -> gradle) -> 서버 ./gradlew runServer, 자동 점검 ./gradlew runClient -PnuSelftest=<대본>
 - 베드락: build_bedrock.sh [id...] (bedrock_export.py 모델 -> bedrock_pack.py + bedrock_main.js) -> check_bedrock.py, 그림은 bedrock_preview.py
 - 세계관 목록은 classes.py 의 BUILTIN 한 곳. 새 세계관 = units/<키>.py + BUILTIN 한 줄
 - 미리보기: og_test.sh <세계관 키> [id...] [--pose rifle|saber|bazooka|guard|walk|funnel|tf|tf.5|tf:left]

@@ -6,7 +6,7 @@ plugins {
 
 version = mod_version
 group = mod_group_id
-base { archivesName = 'gundam-create' }
+base { archivesName = 'gundam-neoforge' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 sourceSets.main.resources { srcDir('src/generated/resources') }
 
@@ -21,7 +21,11 @@ neoForge {
             server()
             programArgument '--nogui'
         }
-        client { client() }
+        client {      // 자동 점검: ./gradlew runClient -PnuSelftest=<대본 파일>
+            client()
+            systemProperty 'nu.selftest', (project.findProperty('nuSelftest') ?: '').toString()
+            jvmArgument '-Xmx4G'
+        }
     }
     mods { "${mod_id}" { sourceSet(sourceSets.main) } }
 }

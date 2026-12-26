@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "nu.create.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ItemRendererMixin", "CreativeScreenAccess"],
+  "injectors": {"defaultRequire": 1}
+}

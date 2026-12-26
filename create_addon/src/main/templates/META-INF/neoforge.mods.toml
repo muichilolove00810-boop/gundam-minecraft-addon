@@ -7,9 +7,12 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 description='''
-건다리움 장갑 블록 52종과 기체 제작 재료(합금, 장갑판, 무버블 프레임, 핵융합로 Mk.I~V).
+건담 통합 모드: 타는 기체 335종 (생성알, 세기·진영별 탭), 건다리움 장갑 블록 52종, 건다리움 광물, 기체 제작 재료(합금, 장갑판, 무버블 프레임, 핵융합로 Mk.I~V).
 Create 가 있으면 기계 제작법이 켜진다: 섞기(가열) -> 합금, 압착 -> 장갑판, 기계 제작대 -> 프레임·핵융합로, 분쇄 -> 장갑 블록을 합금으로.
 '''
+
+[[mixins]]
+config="nu_blocks.mixins.json"
 
 [[dependencies.${mod_id}]]
     modId="neoforge"

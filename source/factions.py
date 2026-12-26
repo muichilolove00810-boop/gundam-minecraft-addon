@@ -1,0 +1,56 @@
+# 세기(시리즈)별 진영 표 — 통합 NeoForge 모드의 생성알 탭에서 쓴다.
+# FACTIONS[uni] = [(진영 이름, [기체 id ...]), ...]   (순서대로 탭에 나온다)
+FACTIONS = {
+    'uc': [('지구연방군', 'rx78 penelope f91 xi_gundam dendrobium hinu'),
+           ('에우고 / 론도 벨', 'nu zeta zz hyaku_shiki gundam_mk2 unicorn'),
+           ('지온', 'char_zaku zaku2 gouf'),
+           ('티탄즈 / 연방 강화인간', 'psycho_gundam banshee'),
+           ('액시즈 / 네오지온', 'sazabi qubeley nightingale sinanju kshatriya neo_zeong alpha_azieru')],
+    'fc': [('네오 재팬', 'shining_gundam god_gundam'),
+           ('네오 홍콩 / 동방불패', 'master_gundam kowloon_gundam'),
+           ('각국 대표', 'dragon_gundam gundam_maxter gundam_rose bolt_gundam nobel_gundam rising_gundam gundam_spiegel zeus_gundam john_bull_gundam heavens_sword mermaid_gundam neros_gundam ashura_gundam'),
+           ('데빌 건담 군단', 'devil_gundam death_army walter_gundam')],
+    'aw': [('프리덴 / 반레지스탕스', 'gundam_x gundam_dx gundam_x_divider leopard leopard_destroy airmaster airmaster_burst'),
+           ('신연방', 'virsago virsago_cb ashtaron ashtaron_hc daughtress daughtress_neo jenice_kai crouda rasveht'),
+           ('혁명군 / 기타', 'bertigo belphagor gx_bit febral')],
+    'ac': [('건담 파일럿', 'wing_zero wing_zero_ew wing_gundam deathscythe_hell deathscythe sandrock sandrock_custom shenlong altron heavyarms heavyarms_custom'),
+           ('OZ / 로무펠러', 'epyon tallgeese tallgeese_ii tallgeese_iii leo aries serpent'),
+           ('화이트 팽 / 기타', 'geminass_01 vayeate')],
+    'cc': [('밀리샤 / 지구', 'turn_a kapool kapool_corin borjarnon borjarnon_gavane flat wodom bandit mahiroo zssan eagail muttowoooo gozzo godwin cannon_illefuto walking_dumpling bellona jet_stream'),
+           ('문 레이스 (디안나 군)', 'turn_x sumo')],
+    'ce': [('지구연합 / 오브 / 3함대', 'strike aile_strike strike_noir freedom strike_freedom mighty_sf rising_freedom justice infinite_justice akatsuki astray_red destroy_gundam'),
+           ('자프트', 'destiny destiny_spec2 force_impulse blitz duel aegis buster providence zaku_warrior')],
+    'ad': [('솔레스탈 비잉', 'exia oo_gundam oo_raiser oo_quanta dynames kyrios virtue seravee cherudim arios raphael o_gundam astraea avalanche_exia exia_repair2'),
+           ('유니온 / 연방', 'flag_custom2 gnx_iv brave union_flag'),
+           ('이노베이드 / 기타', 'arche')],
+    'ag': [('지구연방군', 'age1_normal age1_titus age1_spallow age1_glansa age2_normal age2_double_bullet age2_dark_hound age3_normal age3_fortress age3_orbital age_fx genoace adele'),
+           ('베이건 / UE', 'gafran baqto zedas zeydra farsia vagan_gear legilis')],
+    'pd': [('철화단 / 테이와즈', 'barbatos barbatos_lupus barbatos_lupus_rex gusion gusion_rebake gusion_fullcity flauros hyakuren'),
+           ('길랄호른', 'kimaris kimaris_trooper kimaris_vidar gundam_vidar bael graze graze_ein schwalbe_graze grimgerde reginlaze_julia helmwige_reincar'),
+           ('기타 / 모빌아머', 'astaroth hashmal')],
+    'as_': [('아스티카시아 (지구 측 / 머큐리)', 'aerial aerial_rebuild calibarn demi_trainer demi_barding'),
+            ('펄 / 시빌', 'lfrith lfrith_ur lfrith_thorn pharact schwarzette gundnode'),
+            ('베네리트 그룹', 'darilbalde dilanza dilanza_guel dilanza_sol michaelis beguir_beu beguir_pente heindree_sturm zowort')],
+    'rc': [('아메리아 / 해적부대', 'g_self g_self_space g_self_assault g_self_perfect g_arcane g_lucifer montero elf_bullock kabakali'),
+           ('캐피털 아미 / 토와사', 'grimoire hecate space_jahannam wuxia mack_knife dahack catsith'),
+           ('도레르 / 비너스 글로브', 'g_rach recten ghaitrash moran')],
+    'sh': [('우주세기 함선', 'white_base argama nahel_argama ra_cailum rewloola musai salamis magellan garencieres la_vie_en_rose'),
+           ('애프터 워 / 애프터 콜로니', 'garuda freeden soleil peacemillion libra'),
+           ('코즈믹 이라', 'archangel eternal minerva'),
+           ('서력 / AGE / 철혈 / G레코', 'ptolemaios ptolemaios2 diva isaribi hammerhead megafauna')],
+    'vg': [('바이가드 공업연합', 'vg_kettle vg_anvil vg_smelter vg_longbarrow vg_mortarch vg_bulwark vg_sprocket vg_derrick vg_cinder vg_ballast vg_gantry vg_tinderbox vg_furrow vg_gavel vg_rustking vg_pylon vg_quarry vg_clarion vg_foundling vg_colossus')],
+    'ae': [('에테르 비행단', 'ae_zephyr ae_mantis ae_halcyon ae_lantern ae_kestrel ae_kite ae_valkyr ae_drone ae_arrowhead ae_cumulus ae_gyre ae_petal ae_stratos ae_wisp ae_corsair ae_swift ae_monsoon ae_gossamer ae_paladin ae_empyrea')],
+    'kr': [('카르낙 투기회', 'kr_retiar kr_murmil kr_minotaur kr_jackal kr_oni kr_cicada kr_lucha kr_scorpio kr_harlequin kr_golem kr_lupine kr_pharos kr_serpent kr_drum kr_rhino kr_duelist kr_idol kr_gecko kr_gravedigger kr_champion')],
+    'th': [('탈라 해저함대', 'th_bathy th_abyssal th_mantara th_nautil th_crustac th_medusal th_keelhaul th_coralis th_orcan th_sentinel th_puffer th_triton th_diverbell th_leviath th_sailmaster th_glacier th_eelion th_bubbler th_tidecaller th_krakenor')],
+    'x_sample_terra': [('테라 연합', 'ob_bastion tr_digger tr_flyer tr_grand tr_hauler')],
+}
+FACTIONS = {k: [(n, s.split()) for n, s in v] for k, v in FACTIONS.items()}
+ORDER = 'uc fc aw ac cc ce ad ag pd as_ rc sh vg ae kr th x_sample_terra'.split()
+ERA_KO = dict(uc='우주세기', fc='미래세기', aw='애프터 워', ac='애프터 콜로니', cc='정력 (턴에이)', ce='코즈믹 이라', ad='서력 (더블오)', ag='어드밴스드 제너레이션 (AGE)',
+              pd='포스트 디재스터 (철혈)', as_='애드 스텔라 (수성의 마녀)', rc='리길드 센추리 (G레코)', sh='함선', vg='바이가드 공업연합', ae='에테르 비행단',
+              kr='카르낙 투기회', th='탈라 해저함대', x_sample_terra='테라 연합')
+ERA_EN = dict(uc='Universal Century', fc='Future Century', aw='After War', ac='After Colony', cc='Correct Century', ce='Cosmic Era', ad='Anno Domini',
+              ag='Advanced Generation', pd='Post Disaster', as_='Ad Stella', rc='Regild Century', sh='Ships', vg='Vigard Industrial Union', ae='Aether Wing',
+              kr='Karnak Arena', th='Thala Deep Fleet', x_sample_terra='Terra Union')
+_PAL = [0x3A6FD8, 0xD84A3A, 0x4CA64C, 0xD8A23A, 0x8A4CD8, 0x3AB8C8, 0x888888]
+def color(uni, i): return _PAL[i % len(_PAL)]      # 진영 이름표 색: 첫 진영 파랑, 둘째 빨강, ...
