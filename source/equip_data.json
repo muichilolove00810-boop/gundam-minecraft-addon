@@ -1,0 +1,1141 @@
+{
+"adele": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"\"G-Bouncer 부스터 Attachment\""
+]
+},
+"aerial": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"미라소울 플라이트 유닛"
+]
+},
+"age1_glansa": {
+"missile": 6,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드 라이플",
+"미사일 발사기"
+]
+},
+"age2_double_bullet": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Calf 미사일"
+]
+},
+"age_fx": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Daidal 바주카",
+"다리ilis 실드 (Novel Only)"
+]
+},
+"airmaster": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"어깨 미사일"
+]
+},
+"airmaster_burst": {
+"missile": 4,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"Booster 빔 캐논",
+"미사일 라이플"
+]
+},
+"akatsuki": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 1,
+"armor": 0,
+"names": [
+"오오와시 팩",
+"Type 71 Experimental 방어 실드",
+"빔 캐논/빔 실드 Emitter (1 per unit)",
+"A-GXQ754/V2 Zeus 실루엣"
+]
+},
+"alpha_azieru": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"분리형 슈투름 스러스터"
+]
+},
+"aries": {
+"missile": 6,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"미사일 포드",
+"+1 x 미사일 포드",
+"윙 하드포인트"
+]
+},
+"ashtaron": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"부스터"
+]
+},
+"astaroth": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Panzerfaust"
+]
+},
+"astray_red": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"플라이트 유닛"
+]
+},
+"bael": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"스러스터 윙"
+]
+},
+"bandit": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Rear 미사일 포드"
+]
+},
+"banshee": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 1,
+"names": [
+"암드 아머 XC",
+"빔 매그넘 리볼빙 런처",
+"실드"
+]
+},
+"barbatos": {
+"missile": 0,
+"leg": 0,
+"booster": 2,
+"shield": 0,
+"armor": 1,
+"names": [
+"흉부 반응장갑",
+"백팩 암",
+"JEE-M103 Kutan Type-III"
+]
+},
+"barbatos_lupus": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"팔 로켓 발사기"
+]
+},
+"beguir_beu": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"백팩"
+]
+},
+"borjarnon": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"어깨 실드",
+"미사일s"
+]
+},
+"brave": {
+"missile": 6,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"GN 미사일",
+"Chakram 유탄"
+]
+},
+"buster": {
+"missile": 6,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"220mm 6-tube 미사일 포드"
+]
+},
+"catsith": {
+"missile": 28,
+"leg": 1,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"다리 미사일",
+"미사일 포드"
+]
+},
+"cherudim": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"GN 미사일 포드"
+]
+},
+"darilbalde": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"Composite 팔s"
+]
+},
+"demi_barding": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"바오리 팩"
+]
+},
+"dendrobium": {
+"missile": 32,
+"leg": 0,
+"booster": 2,
+"shield": 0,
+"armor": 0,
+"names": [
+"오키스 무장 플랫폼",
+"108연장 마이크로 미사일 포드",
+"3-tube 대형 미사일 포드",
+"84-tube Micro 미사일 포드 (Evolve version)",
+"Demolition Chain",
+"접이식 실드"
+]
+},
+"destiny": {
+"missile": 0,
+"leg": 0,
+"booster": 0,
+"shield": 1,
+"armor": 0,
+"names": [
+"MX2351 \"Solidus Fulgor\" 빔 실드 발생기",
+"Anti-빔 실드"
+]
+},
+"destiny_spec2": {
+"missile": 0,
+"leg": 0,
+"booster": 2,
+"shield": 1,
+"armor": 0,
+"names": [
+"제우스 실루엣",
+"MX2351 \"Solidus Fulgor\" 빔 실드 발생기",
+"Anti-빔 실드"
+]
+},
+"destroy_gundam": {
+"missile": 6,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Mark 62 6-tube Multipurpose 미사일 발사기",
+"\"Schneidschutz\" SX1021 Positron Reflector 실드"
+]
+},
+"dilanza_sol": {
+"missile": 6,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"HC 미사일 발사기"
+]
+},
+"duel": {
+"missile": 8,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"220mm 5-barrel 미사일 포드",
+"175mm 유탄 발사기",
+"실드"
+]
+},
+"dynames": {
+"missile": 24,
+"leg": 0,
+"booster": 0,
+"shield": 2,
+"armor": 0,
+"names": [
+"GN 미사일",
+"GN 실드",
+"+1 x GN 실드",
+"GN Full 실드"
+]
+},
+"elf_bullock": {
+"missile": 4,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"2-tube 미사일 발사기",
+"대형 부스터"
+]
+},
+"flat": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Box 미사일 발사기"
+]
+},
+"force_impulse": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"포스 실루엣",
+"소드 실루엣",
+"블라스트 실루엣",
+"MMI-RG59V Mobile 실드"
+]
+},
+"freedom": {
+"missile": 0,
+"leg": 0,
+"booster": 2,
+"shield": 0,
+"armor": 0,
+"names": [
+"미티어 유닛",
+"Laminated Anti-빔 실드"
+]
+},
+"g_arcane": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"BPAM-05 어설트 팩"
+]
+},
+"g_self": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 1,
+"armor": 0,
+"names": [
+"대기권 팩",
+"우주용 팩",
+"어설트 팩",
+"실드",
+"BPMF-01 퍼펙트 팩",
+"High Torque 팩"
+]
+},
+"g_self_assault": {
+"missile": 4,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"미사일 포드",
+"BPAM-05 어설트 팩"
+]
+},
+"g_self_perfect": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"퍼펙트 팩",
+"Photon 팔or 실드",
+"BPMP-01 퍼펙트 팩"
+]
+},
+"g_self_space": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"BPAM-02 우주용 팩"
+]
+},
+"ghaitrash": {
+"missile": 16,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"미사일 발사기"
+]
+},
+"gnx_iv": {
+"missile": 4,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"GN 실드",
+"GN 수류탄",
+"Surplus Particle 탱크",
+"장거리 부스터"
+]
+},
+"gozzo": {
+"missile": 14,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Spiked 실드",
+"14-tube Micro 미사일 발사기"
+]
+},
+"graze": {
+"missile": 5,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"GR-W02 320mm 바주카",
+"GR-E01 8.8m 실드",
+"부스터 유닛"
+]
+},
+"gundam_dx": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"로켓 발사기 건"
+]
+},
+"gundam_mk2": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 2,
+"armor": 0,
+"names": [
+"플라잉 아머",
+"RX・M-Sh-VT/S-00018 실드",
+"RX・M-Sh-VT/S-001 실드",
+"실드"
+]
+},
+"gundam_x": {
+"missile": 0,
+"leg": 0,
+"booster": 0,
+"shield": 1,
+"armor": 0,
+"names": [
+"Holster 실드",
+"Geneion 실드"
+]
+},
+"gundam_x_divider": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"X-Grenadier"
+]
+},
+"gusion": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"수류탄"
+]
+},
+"gusion_fullcity": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 1,
+"names": [
+"Scissor-Variable Rear 팔or",
+"장거리 플라이트 백팩 유닛"
+]
+},
+"heavyarms": {
+"missile": 32,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Homing 미사일",
+"Micro 미사일",
+"실드",
+"미사일 포드"
+]
+},
+"heavyarms_custom": {
+"missile": 30,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Homing 미사일",
+"Micro 미사일"
+]
+},
+"heindree_sturm": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"백팩 빔 캐논"
+]
+},
+"hinu": {
+"missile": 4,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 1,
+"names": [
+"하이뉴 HWS 증설 장비",
+"추진·프로펠런트 유닛",
+"실드",
+"소형 미사일"
+]
+},
+"hyaku_shiki": {
+"missile": 0,
+"leg": 0,
+"booster": 0,
+"shield": 2,
+"armor": 0,
+"names": [
+"실드",
+"실드 (Nemo's)",
+"실드 (Hizack's)"
+]
+},
+"infinite_justice": {
+"missile": 0,
+"leg": 0,
+"booster": 2,
+"shield": 0,
+"armor": 0,
+"names": [
+"파툼-01",
+"MX2002 Carrier 빔 실드",
+"METEOR 유닛"
+]
+},
+"justice": {
+"missile": 0,
+"leg": 0,
+"booster": 2,
+"shield": 0,
+"armor": 0,
+"names": [
+"파툼-00",
+"Laminated Anti-빔 실드",
+"METEOR 유닛"
+]
+},
+"kapool": {
+"missile": 8,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"8-tube 미사일 발사기"
+]
+},
+"kapool_corin": {
+"missile": 8,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"8-tube 미사일 발사기"
+]
+},
+"kimaris": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"키마리스 부스터",
+"고출력 Leg 부스터"
+]
+},
+"kyrios": {
+"missile": 9,
+"leg": 0,
+"booster": 1,
+"shield": 1,
+"armor": 0,
+"names": [
+"GN 실드",
+"GN 실드 Needle",
+"Tail Unit",
+"Tail Booster",
+"GN Hand 미사일 Unit"
+]
+},
+"leo": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"우주용 Type 백팩",
+"낙하산 팩",
+"플라이트 유닛"
+]
+},
+"leopard": {
+"missile": 27,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Hornet 미사일",
+"어깨 미사일",
+"유탄 발사기",
+"Separate 미사일 포드",
+"Inner 팔 어뢰 런처"
+]
+},
+"leopard_destroy": {
+"missile": 17,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Hornet 미사일",
+"11-tube 미사일 포드",
+"Separate 미사일 포드"
+]
+},
+"mack_knife": {
+"missile": 6,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"유탄 발사기",
+"Photon Bomb",
+"부스터"
+]
+},
+"mahiroo": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Toroidal 실드",
+"유탄"
+]
+},
+"montero": {
+"missile": 6,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"미사일"
+]
+},
+"moran": {
+"missile": 12,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"8-tube 미사일 발사기",
+"실드",
+"Revolving 런처"
+]
+},
+"neo_zeong": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"슈투름 부스터",
+"실드"
+]
+},
+"nightingale": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Micro Missles (in 실드)"
+]
+},
+"nu": {
+"missile": 5,
+"leg": 0,
+"booster": 0,
+"shield": 1,
+"armor": 1,
+"names": [
+"실드 내장 미사일 및 빔 캐논",
+"헤비 웨폰 시스템(HWS)",
+"유탄 발사기",
+"실드",
+"소형 미사일"
+]
+},
+"oo_raiser": {
+"missile": 8,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"GN Micro 미사일"
+]
+},
+"penelope": {
+"missile": 8,
+"leg": 0,
+"booster": 2,
+"shield": 0,
+"armor": 0,
+"names": [
+"FF 유닛",
+"Composite Weapon Unit",
+"미사일s",
+"판넬 미사일s",
+"Argos 유닛"
+]
+},
+"pharact": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"Blast 부스터"
+]
+},
+"rising_freedom": {
+"missile": 0,
+"leg": 0,
+"booster": 0,
+"shield": 1,
+"armor": 0,
+"names": [
+"RQM73 Flash Edge G-3 실드 Boomerang",
+"MMI-X525 \"Invictus\" 빔 실드"
+]
+},
+"sandrock": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 2,
+"armor": 0,
+"names": [
+"Homing 미사일",
+"실드",
+"실드 Flasher",
+"Combination of 실드"
+]
+},
+"sandrock_custom": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 1,
+"armor": 0,
+"names": [
+"Homing 미사일",
+"실드",
+"실드 Flasher"
+]
+},
+"sazabi": {
+"missile": 4,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"외부 프로펠런트 탱크",
+"실드",
+"미사일"
+]
+},
+"schwalbe_graze": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"플라이트 유닛",
+"GR-Es01 플라이트 유닛"
+]
+},
+"serpent": {
+"missile": 8,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"8-tube 미사일 발사기"
+]
+},
+"sinanju": {
+"missile": 4,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"외부 프로펠런트 탱크",
+"실드",
+"유탄 발사기"
+]
+},
+"strike": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"에일 스트라이커",
+"소드 스트라이커",
+"런처 스트라이커",
+"퍼펙트 스트라이크 복합 팩",
+"실드",
+"AQM/E-X04 Gunbarrel 스트라이커"
+]
+},
+"strike_noir": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"57mm 고에너지 빔 라이플 w/ 175mm 유탄 발사기"
+]
+},
+"tallgeese": {
+"missile": 4,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"실드",
+"미사일 포드",
+"부스터 유닛"
+]
+},
+"turn_x": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"3-tube 미사일 발사기"
+]
+},
+"unicorn": {
+"missile": 32,
+"leg": 1,
+"booster": 1,
+"shield": 2,
+"armor": 0,
+"names": [
+"풀아머 추가 실드 세트",
+"대형 추가 부스터",
+"추가 바주카 및 유탄 런처",
+"3연장 대함 미사일 발사기",
+"추가 핸드 그레네이드 유닛",
+"실드"
+]
+},
+"union_flag": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"미사일"
+]
+},
+"vagan_gear": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Feather 미사일"
+]
+},
+"walking_dumpling": {
+"missile": 4,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"로켓 유탄 발사기"
+]
+},
+"wing_zero_ew": {
+"missile": 0,
+"leg": 0,
+"booster": 1,
+"shield": 1,
+"armor": 0,
+"names": [
+"실드 (2 x Wing 발칸)",
+"실드",
+"윙 유닛"
+]
+},
+"wodom": {
+"missile": 6,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"Triple 대형 미사일",
+"소형 미사일 발사기"
+]
+},
+"xi_gundam": {
+"missile": 14,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"Triple 미사일",
+"실드",
+"판넬 미사일",
+"Minovsky 플라이트 유닛"
+]
+},
+"zaku2": {
+"missile": 7,
+"leg": 0,
+"booster": 0,
+"shield": 1,
+"armor": 0,
+"names": [
+"어깨 실드",
+"3-tube 미사일 포드",
+"개틀링 실드",
+"유탄 발사기"
+]
+},
+"zaku_warrior": {
+"missile": 16,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"위저드 교환 백팩",
+"Anti-빔 실드",
+"수류탄",
+"ZR30F fragmentation 유탄",
+"ZR20E high explosive 유탄",
+"ZR271 thermite incendiary 유탄"
+]
+},
+"zeta": {
+"missile": 23,
+"leg": 0,
+"booster": 1,
+"shield": 0,
+"armor": 0,
+"names": [
+"2-tube 유탄 발사기",
+"FF-XV-SH-609Z 실드",
+"소형 미사일",
+"FXA-01 Flying 아머",
+"FXA-01B Flying 아머",
+"FXA-01C Flying 아머"
+]
+},
+"zssan": {
+"missile": 20,
+"leg": 1,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"3-tube 팔 미사일 발사기",
+"4-tube Thigh 미사일 발사기",
+"6-tube 다리 미사일 발사기",
+"7-tube 어깨 미사일 포드"
+]
+},
+"zz": {
+"missile": 25,
+"leg": 0,
+"booster": 0,
+"shield": 0,
+"armor": 0,
+"names": [
+"21-tube 미사일 발사기",
+"AMA-13S 소형 미사일",
+"Wing 실드"
+]
+}
+}

@@ -227,7 +227,7 @@ tellraw @s [{"text":"[조종] ","color":"gold"},{"text":"WASD 이동 · 스페�
 playsound nu:boot player @a ~ ~ ~ 1 1
 playsound nu:dock player @a ~ ~ ~ 1 0.9''')
 # 원래 핫바 1~5번과 보조손을 저장했다가 내릴 때 되돌린다
-slots = [(f's{i}', f'hotbar.{i}', 'Inventory[{Slot:%db}]' % i) for i in range(5)]+[('off', 'weapon.offhand', 'equipment.offhand')]
+slots = [(f's{i}', f'hotbar.{i}', 'Inventory[{Slot:%db}]' % i) for i in (0, 1, 2, 3, 4, 8)]+[('off', 'weapon.offhand', 'equipment.offhand')]
 fn('inv/save', '$execute if data storage nu:inv p$(id).x run return 0\n$data modify storage nu:inv p$(id).x set value 1b\n'+'\n'.join(f'$data modify storage nu:inv p$(id).{k} set from entity @s {src}\n$data remove storage nu:inv p$(id).{k}.Slot' for k, _, src in slots)+'\n'+'\n'.join(f'item replace entity @s {sl} with minecraft:air' for _, sl, _ in slots))
 fn('inv/load', '$execute unless data storage nu:inv p$(id).x run return 0\n'+'\n'.join(f'item replace entity @s {sl} with minecraft:air\n$execute if data storage nu:inv p$(id).{k} run function nu:inv/put {{id:$(id),k:"{k}",slot:"{sl}"}}' for k, sl, _ in slots)+'\n$data remove storage nu:inv p$(id)')
 fn('inv/put', '''summon item_display ~ ~ ~ {Tags:[nu,nu_itmp]}
@@ -264,6 +264,7 @@ tag @s remove nu_leaving''')
 board.install(globals(), False)
 K_ = SEAT/22.3; damage.install(globals(), 'dmg'); damage.unit(globals(), 'dmg', M.MECH, set(meta), M.world(full()), lambda p: f'nu:{p.lower()}', set())
 hp.install(globals(), f'scoreboard players set @s nu_hx {stats.hp(dict(id=M.MECH, h=22))*10}')
+import equip; equip.install(globals(), M.MECH); EQKIT = {}
 fn('pilot/eject', board.EJECT(False, SEAT)+'''execute rotated ~ 0 positioned ^ ^ ^9 positioned over motion_blocking_no_leaves run tp @a[tag=nu_leaving] ~ ~ ~ ~180 0
 function nu:paint/apply
 scoreboard players set @s nu_cr 16
@@ -589,6 +590,12 @@ fn('weapon/vulcan', CUR+DM('vulcan')+f'''function nu:weapon/aim
 function nu:set/h_shake
 scoreboard players set @s nu_hs -1
 {snd('vulcan', 2)}''')
+# 추가 장비 (equip.py): 9번 칸, 미사일은 등의 미사일 포드에서
+def _eqwi(k, name, color, model): return 'minecraft:warped_fungus_on_a_stick[custom_data={nu_w:1b,nu:"%s"},item_model="nu:%s",custom_name={"text":"%s","color":"%s","italic":false},lore=[{"text":"우클릭: 공격","color":"gray","italic":false}],max_stack_size=1,unbreakable={},enchantments={"minecraft:vanishing_curse":1},enchantment_glint_override=false,tooltip_display={hidden_components:["minecraft:unbreakable","minecraft:enchantments"]}]' % (k, model, name, color)
+def _eqw(u, s_, kind, o):
+    pts = [(q*x, 21.6, -2.0+dz) for q in (-1, 1) for x, dz in ((2.1, 0), (2.5, -.3))]
+    return CUR+DM('missile')+'scoreboard players set @s nu_ec 30\nfunction nu:weapon/aim\n'+'\n'.join(at_muzzle('torso', p_, fire('rocket')) for p_ in pts)+'\n'+at_muzzle('torso', (0, 21.8, -2.0), 'run function nu:fx/cannon')+'\n'+snd('bazooka', .9, 1.35), 30
+EQF, EQH = equip.unit(globals(), dict(id=M.MECH), _eqwi, _eqw)
 fn('weapon/saber', '''scoreboard players set @s nu_c1 14
 scoreboard players set @s nu_sw 10
 scoreboard players add @s nu_cb 1
@@ -714,5 +721,8 @@ particle minecraft:gust ~ ~ ~ 1 0.3 1 0 4 force
 execute positioned ~ ~-1 ~ unless block ~ ~ ~ #nu:soft run function nu:fx/debris
 playsound nu:explosion player @a ~ ~ ~ 1 1''')
 M.weapons(globals())      # 기체별 무장 덮어쓰기
+if EQF:      # 추가 장비: 이미 만든 함수 끝에 덧붙인다 (기체별 무장 덮어쓰기 뒤)
+    for n_, t_ in (('pilot/kit', EQKIT[M.MECH]), ('mech/fire', '\n'.join(EQF)), ('mech/hud', hp.lines('mech/hud_eq', '\n'.join(EQH)))):
+        open(f"{dp}/data/{C['ns']}/function/{n_}.mcfunction", 'a', encoding='utf8', newline='\n').write(ns(t_)+'\n')
 meta['_hide'] = M.hide_table(list(AIM.worlds())); json.dump(meta, open(metaf, 'w'))      # 조준 자세까지 넣은 조종석 숨김 범위 (pack.py 가 읽는다)
 print('DP ok', M.MECH)

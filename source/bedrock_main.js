@@ -51,6 +51,44 @@ const newState = (player) => ({ pilot: player.id, hop: 0, body: undefined, ntdEn
 const sound = (dim, id, loc, volume = 4, pitch = 1) => dim.playSound("gundam." + id, loc, { volume, pitch });
 
 // ---------- 탑승 / 하차 ----------
+// 추가 장비 (equip.py 와 같은 값): 장착 1 / 분리 0. 미사일 4발씩, 다 쓰면 분리(퍼지), 30초 뒤 다시 장착. 날 때 연료를 쓰고 방패는 막을 때마다 닳는다
+const EQ_F = 200, EQ_S = 10, SALVO = 4;
+const eqs = new Map();
+function eqOf(mech) {
+  let e = eqs.get(mech.id);
+  if (!e) {
+    const m = MECHS[idOf(mech)], on = !!m?.eq && mech.getProperty("gundam:eq") !== false;
+    e = { on, ammo: on ? m.eq.n : 0, cd: 0, fmax: on ? m.eq.f : EQ_F, smax: on ? m.eq.sq : EQ_S, broke: 0, sr: 0 };
+    e.fuel = e.fmax; e.sh = e.smax; eqs.set(mech.id, e);
+  }
+  return e;
+}
+function eqSet(mech, m, e, on) {
+  e.on = on; e.ammo = on ? m.eq.n : 0; e.fmax = on ? m.eq.f : EQ_F; e.smax = on ? m.eq.sq : EQ_S; e.fuel = Math.min(e.fuel, e.fmax); e.sh = Math.min(e.sh, e.smax);
+  setProp(mech, "eq", on);
+}
+function eqUse(player, mech) {
+  const m = MECHS[idOf(mech)], e = eqOf(mech), now = system.currentTick, dim = mech.dimension, t = tfOf(mech);
+  if (!m.eq || e.cd > now || t === 1 || t === 3 || isDown(mech)) return;
+  if (e.on && e.ammo > 0 && m.eq.w) {
+    e.ammo = Math.max(0, e.ammo - SALVO); e.cd = now + m.eq.w.cd;
+    const d = m.eq.w, to = aim(player, mech), from = muzzles(mech, player, d), k = KIND[d.k];
+    for (const p of from) { shoot(mech, player, d.k, p, to, d.d); muzzleFx(mech, d.k, p); }
+    sound(dim, k[2], from[0], 6, k[3]);
+    return;
+  }
+  if (e.on) {
+    eqSet(mech, m, e, false); e.cd = now + 600;
+    sound(dim, "undock", mech.location, 6, 0.7);
+    dim.spawnParticle("minecraft:huge_explosion_emitter", add(mech.location, { x: 0, y: 16 * m.K, z: 0 }));
+    player.onScreenDisplay.setActionBar("§6추가 장비 분리 (퍼지): 30초 뒤 다시 장착할 수 있음");
+  } else {
+    eqSet(mech, m, e, true); e.cd = now + 20;
+    sound(dim, "dock", mech.location, 6, 1);
+    player.onScreenDisplay.setActionBar("§6추가 장비 장착: 미사일 보급, 연료·실드 증가");
+  }
+}
+const eqText = (m, e, now) => !m.eq ? "" : e.on ? (m.eq.w && e.ammo > 0 ? `§6추가 장비 §r미사일 ${e.ammo}/${m.eq.n}` : "§6추가 장비 §r사용: 분리 (퍼지)") : e.cd > now ? `§7추가 장비 보급 중 ${Math.ceil((e.cd - now) / 20)}초` : "§6추가 장비 §r사용: 다시 장착";
 function kit(player, mech) {
   const inv = player.getComponent("minecraft:inventory")?.container, box = mech.getComponent("minecraft:inventory")?.container;
   if (!inv || !box) return;
@@ -70,6 +108,8 @@ function kit(player, mech) {
   else if (m.dr) { const it = new ItemStack(PREFIX + "unit", 1); it.nameTag = "§r§b" + m.dr.n + " 조종"; it.setLore(["§7들고 있으면 이동키로 유닛이 움직입니다", "§7사용: 사격"]); inv.setItem(7, it); }
   else if (m.ntd) { const it = new ItemStack(PREFIX + "psycho", 1); it.setLore(["§7사용: 방어막 켜기 / 끄기, 준비되면 각성"]); inv.setItem(7, it); }
   inv.setItem(8, new ItemStack(PREFIX + "view", 1));
+  const free = m.eq ? [6, 7, 5].find((i) => !inv.getItem(i)) : undefined;
+  if (free !== undefined) { const it = new ItemStack(PREFIX + "equip", 1); it.nameTag = "§r§6추가 장비"; it.setLore([m.eq.w ? `§7사용: 미사일 ${SALVO}발 일제 사격 (${m.eq.n}발)` : "§7사용: 장비 분리", "§7다 쓰면 사용: 분리, 30초 뒤 사용: 다시 장착", ...m.eq.names.map((n) => "§8· " + n)]); inv.setItem(free, it); }
 }
 const cleanHotbar = (player) => {
   const inv = player.getComponent("minecraft:inventory")?.container;
@@ -535,10 +575,12 @@ function drive(player, mech) {
   if (st.body === undefined) st.body = by;
   else if (Math.abs((((by - st.body) % 360) + 540) % 360 - 180) > 0.5) mech.setRotation({ x: 0, y: st.body });
   mech.setProperty("gundam:pitch", Math.max(-60, Math.min(60, rot.x)));
-  const n = Math.hypot(v.x, v.y), moving = n > 0.1, air = !grounded(mech), float = !!m.ship || dim.id === "minecraft:the_end";
+  const n = Math.hypot(v.x, v.y), moving = n > 0.1, air = !grounded(mech), float = !!m.ship || dim.id === "minecraft:the_end", eq = eqOf(mech);
+  if (air && !float && !m.ship && (jump || moving)) { if (eq.fuel > 0) eq.fuel--; else jump = false; } // 날 때 연료를 쓴다, 다 쓰면 오르지 못한다
+  else if (eq.fuel < eq.fmax) eq.fuel = Math.min(eq.fmax, eq.fuel + (eq.on ? 2 : 1));
   if (t === 2) driveTf(player, mech, m, v, jump, rot);
   else {
-    const k = (m.ship ? 0.8 : air ? SPEED.fly : SPEED.walk) / Math.max(1, n), c = Math.cos(rad(rot.y)), s = Math.sin(rad(rot.y)); // 앞 = (-s, c), 왼쪽 = (c, s)
+    const k = (m.ship ? 0.8 : air ? SPEED.fly * (eq.on && m.eq?.b ? 1.15 : 1) : SPEED.walk) / Math.max(1, n), c = Math.cos(rad(rot.y)), s = Math.sin(rad(rot.y)); // 앞 = (-s, c), 왼쪽 = (c, s)
     const dx = (v.x * c - v.y * s) * k, dz = (v.x * s + v.y * c) * k;
     let vy = mech.getVelocity().y;
     if (jump) vy = Math.min(0.9, Math.max(vy, 0) + 0.18);
@@ -557,13 +599,15 @@ function drive(player, mech) {
   // 1.5초 넘게 떠 있다가 내려앉으면 착지 충격
   if (air && !float) st.fall++;
   else { if (st.fall > 30 && t === 0 && !air) { trample(mech, player, [0, 0], 7, m.dl); sound(dim, "step", mech.location, 8, 0.6); } st.fall = 0; }
-  const held = inHand, slot = held.startsWith(PREFIX) ? WEAPONS.indexOf(held.slice(PREFIX.length)) + 1 : 0, guard = held === PREFIX + "shield", d = m.w[String(slot)];
+  const held = inHand, slot = held.startsWith(PREFIX) ? WEAPONS.indexOf(held.slice(PREFIX.length)) + 1 : 0, guard = held === PREFIX + "shield" && eq.broke <= now, d = m.w[String(slot)];
   if (slot !== st.weapon) { st.weapon = slot; st.want = 0; st.fire = 0; setProp(mech, "fire", false); if (slot === 1) sound(dim, "saber_on", mech.location, 2); }
   setProp(mech, "weapon", slot);
   setProp(mech, "hold", d?.hold ?? 0);
   setProp(mech, "left", d?.left === true);
   setProp(mech, "guard", guard);
   if (guard) mech.addEffect("resistance", 10, { amplifier: 2, showParticles: false });
+  if (eq.broke && eq.broke <= now) { eq.broke = 0; eq.sh = eq.smax; sound(dim, "dock", mech.location, 3, 1.4); }
+  if (eq.broke <= now && eq.sh < eq.smax && ++eq.sr >= 60) { eq.sr = 0; eq.sh++; }
   if (st.fire > 0 && --st.fire === 0) setProp(mech, "fire", false);
   if (st.want && st.want === slot && (st.cd[slot] ?? 0) <= now) fire(player, mech, slot);
   setProp(mech, "orbit", st.funnel > 0);
@@ -586,7 +630,7 @@ function drive(player, mech) {
   }
   if (now % 4 === 0 && until === undefined) {
     const h = hp, cd = Math.max(0, (st.cd[slot] ?? 0) - now);
-    player.onScreenDisplay.setActionBar(`§b${m.ko}${t ? " (" + m.tf.name + ")" : ""}§r  내구 ${Math.ceil(h?.currentValue ?? 0)}/${h?.effectiveMax ?? 0}  ${guard ? "§6방패" : d ? `§6${d.n}§r ` + (cd ? `§7${(cd / 20).toFixed(1)}초` : "§a■") : held === PREFIX + "psycho" ? psychoText(st.psy) : onUnit ? `§b${m.dr.n} 조종${st.drone ? "" : " (이동키로 분리)"}` : "§6대기"}`);
+    player.onScreenDisplay.setActionBar(`§b${m.ko}${t ? " (" + m.tf.name + ")" : ""}§r  내구 ${Math.ceil(h?.currentValue ?? 0)}/${h?.effectiveMax ?? 0}  ${guard ? "§6방패" : d ? `§6${d.n}§r ` + (cd ? `§7${(cd / 20).toFixed(1)}초` : "§a■") : held === PREFIX + "equip" ? eqText(m, eq, now) : held === PREFIX + "psycho" ? psychoText(st.psy) : onUnit ? `§b${m.dr.n} 조종${st.drone ? "" : " (이동키로 분리)"}` : "§6대기"}  §7연료 §6${Math.round((eq.fuel * 100) / eq.fmax)}%§7  실드 ${eq.broke > now ? "§c파손" : "§b" + eq.sh}`);
   }
 }
 
@@ -1014,6 +1058,7 @@ world.afterEvents.itemUse.subscribe(({ source: player, itemStack }) => {
   const st = state.get(mech.id);
   if (st && what === "psycho") return psychoUse(player, mech, st);
   if (st && what === "unit") return droneFire(player, mech, st);
+  if (what === "equip") return eqUse(player, mech);
   const slot = WEAPONS.indexOf(what) + 1;
   if (slot) fire(player, mech, slot);
 });
@@ -1049,6 +1094,15 @@ const hurtAt = new Map();
 world.afterEvents.entityHurt.subscribe(({ hurtEntity: e, damage }) => {
   if (!MECHS[e.typeId.replace("gundam:", "")]) return;
   hurtAt.set(e.id, system.currentTick);
+  if (e.getProperty("gundam:guard") === true) {
+    const q = eqOf(e), pl = pilotOf(e);
+    if (q.broke <= system.currentTick && --q.sh <= 0) {
+      q.sh = 0; q.broke = system.currentTick + 200; setProp(e, "guard", false);
+      sound(e.dimension, "explosion", e.location, 4, 1.6);
+      pl?.onScreenDisplay.setTitle(" ", { subtitle: "§c실드 파손: 10초 동안 막지 못함", fadeInDuration: 0, stayDuration: 25, fadeOutDuration: 10 });
+    }
+    q.sr = 0;
+  }
   const h = e.getComponent("minecraft:health"), p = pilotOf(e);
   if (h && h.currentValue > 0) {
     const kept = damage - soak(e, damage); // 스크립트가 아닌 공격도 방어막이 대신 받는다

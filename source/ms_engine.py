@@ -259,7 +259,7 @@ tellraw @s [{"text":"[조종] ","color":"gold"},{"text":"WASD 이동 · 스페�
 playsound nu:boot player @a ~ ~ ~ 1 1
 playsound nu:dock player @a ~ ~ ~ 1 0.9''')
 # 원래 핫바 1~5번과 보조손을 저장했다가 내릴 때 되돌린다
-slots = [(f's{i}', f'hotbar.{i}', 'Inventory[{Slot:%db}]' % i) for i in range(5)]+[('off', 'weapon.offhand', 'equipment.offhand')]
+slots = [(f's{i}', f'hotbar.{i}', 'Inventory[{Slot:%db}]' % i) for i in (0, 1, 2, 3, 4, 8)]+[('off', 'weapon.offhand', 'equipment.offhand')]
 fn('inv/save', '$execute if data storage nu:inv p$(id).x run return 0\n$data modify storage nu:inv p$(id).x set value 1b\n'+'\n'.join(f'$data modify storage nu:inv p$(id).{k} set from entity @s {src}\n$data remove storage nu:inv p$(id).{k}.Slot' for k, _, src in slots)+'\n'+'\n'.join(f'item replace entity @s {sl} with minecraft:air' for _, sl, _ in slots))
 fn('inv/load', '$execute unless data storage nu:inv p$(id).x run return 0\n'+'\n'.join(f'item replace entity @s {sl} with minecraft:air\n$execute if data storage nu:inv p$(id).{k} run function nu:inv/put {{id:$(id),k:"{k}",slot:"{sl}"}}' for k, sl, _ in slots)+'\n$data remove storage nu:inv p$(id)')
 fn('inv/save6', '''$execute if data storage nu:inv p$(id).x6 run return 0
@@ -378,6 +378,7 @@ execute if score @s nu_dw matches 12 if entity @s[tag=nu_mel] run function nu:hi
 execute if score @s nu_dw matches 12 run playsound nu:dock player @a ~ ~ ~ 2 0.7
 execute if score @s nu_dw matches 0 run scoreboard players set @s nu_ln -1''')
 hp.install(globals(), 'execute store result score @s nu_hx run data get entity @s item.components."minecraft:custom_data".hp 10')
+import equip; EQKIT = {}; equip.install(globals())
 fn('pilot/eject', board.EJECT(True, SEAT)+'''execute rotated ~ 0 positioned ^ ^ ^8 positioned over motion_blocking_no_leaves run tp @a[tag=nu_leaving] ~ ~ ~ ~180 0
 function nu:paint/apply '''+CD+'''
 execute on passengers if entity @s[tag=nu_part] run data modify entity @s brightness.block set value 3
@@ -1062,7 +1063,7 @@ EXT = {}; INFO_ = {}; DECKS_ = {}
 for u in UN:
     id = u['id']; P = u['parts']; col = [int(u['beam'][i:i+2], 16) for i in (0, 2, 4)]; W = {int(k): ((DEF[int(k)], v, {}) if isinstance(v, str) else (v[0], v[1], v[2] if len(v) > 2 else {})) for k, v in u['w'].items()}
     cv = lambda q: '['+','.join('%.2f' % (x/255*(1-q)+q) for x in col)+']'; cb, ca = cv(0), cv(.75)
-    cd = '{m:"%s",c:%d,ca:"%s",cb:"%s",cf:"%s",d:%d,dm:%d,df:%d,ds:%d,dl:%d,hp:%d}' % (id, (col[0] << 16 | col[1] << 8 | col[2]) | 0x070707, ca, cb, cv(.5)[:-1]+',1.0]', dmgof(u, 'beam'), dmgof(u, 'melee'), dmgof(u, 'funnel'), dmgof(u, 'stomp'), dmgof(u, 'land'), stats.hp(u))
+    cd = '{m:"%s",c:%d,ca:"%s",cb:"%s",cf:"%s",d:%d,dm:%d,df:%d,ds:%d,dl:%d,hp:%d}' % (id, (col[0] << 16 | col[1] << 8 | col[2]) | 0x070707, ca, cb, cv(.5)[:-1]+',1.0]', dmgof(u, 'beam'), dmgof(u, 'melee'), dmgof(u, 'funnel'), dmgof(u, 'stomp'), dmgof(u, 'land'), stats.hp(u)); cd = cd[:-1]+equip.cd(id)+'}'
     tags = ['nu', 'nu_root', 'nu_new', 'ms_any', VER]+['nu_bz']*('bazooka' in P)+['nu_mel']*bool(u['mel'])+['nu_gun']*('rifle' in P); tfk = TR.TF.get(id)
     SRC = {s: o.get('src') or {2: 'rifle' if 'rifle' in P else 'hand', 4: 'arm'}.get(s) for s, (k, _, o) in W.items() if k not in ('melee', 'fist', 'whip', 'funnel')}; tags += [f'nu_r{s}' for s, q in SRC.items() if q in ('hand', 'rifle') and s in (3, 5)]+[f'nu_l{s}' for s, q in SRC.items() if q == 'arm']
     if tfk: tags += ['nu_tf', 'nu_tf_'+tfk]+['nu_tfly']*(tfk in TR.FLY)+['nu_troll']*(TR.GAIT.get(tfk) == 'roll')+['nu_tgal']*(TR.GAIT.get(tfk) == 'gallop')
@@ -1127,7 +1128,9 @@ scoreboard players set #rescr nu_tmp 1''')
     if tfk:
         fl.append('execute if score @s nu_wpn matches 7 run function nu:tf/start')
         hd += [f'execute if score @s nu_wpn matches 7 if score @s nu_tf matches {a} if score @s nu_tt matches 0 run title @a[tag=nu_me] actionbar {{"text":"{t}  ■ 우클릭","color":"light_purple"}}' for a, t in ((0, TR.UNAME.get(id, TR.NAME[tfk])+' 형태로 변신'), (1, '인간형으로 복귀'))]+['execute if score @s nu_wpn matches 7 if score @s nu_tt matches 1.. run title @a[tag=nu_me] actionbar {"text":"변신 중...","color":"gray"}']
+    efl, ehd = equip.unit(globals(), u, wi, weapon); fl += efl; hd += ehd
     fn(f'm/{id}/fire', '\n'.join(fl)); fn(f'm/{id}/hud', '\n'.join(hd))
+    if id in EQKIT: open(f"{dp}/data/{CLS}/function/m/{id}/kit.mcfunction", 'a', encoding='utf8', newline='\n').write(ns(EQKIT[id])+'\n')
     if u.get('tall'):      # 남은 시간 표시
         q_ = f"{dp}/data/{CLS}/function/m/{id}/hud.mcfunction"; t_ = open(q_, encoding='utf8').read(); open(q_, 'w', encoding='utf8', newline='\n').write(t_.replace('{"text":"    내구 "', ns('{"text":"    NT-D ","color":"#FF4FC8"},{"score":{"name":"#nt","objective":"nu_tmp"},"color":"#FF4FC8"},{"text":"초","color":"#FF4FC8"},{"text":"    내구 "')))
     for p, (a, b) in u['ext'].items(): e = EXT.setdefault(p, [[99.]*3, [-99.]*3]); e[0] = np.minimum(e[0], a); e[1] = np.maximum(e[1], b)

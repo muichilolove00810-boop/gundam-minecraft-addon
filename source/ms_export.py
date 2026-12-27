@@ -2,7 +2,7 @@
 # 면 모양만 회색 텍스처로 굽고 색은 아이템 틴트로 입힌다 -> 사각 패널 텍스처는 전 기체 공유(r0), 다각형 면은 세계관별 페이지
 import sys, os, json, zlib, shutil, importlib, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import textures as T, frame, kit, mech_base as J_, classes as CLX, damage
+import textures as T, frame, kit, mech_base as J_, classes as CLX, damage, equip
 from hull import hull
 from plates import plates
 rp, metad, uni, *only = sys.argv[sys.argv.index('--')+1:]; rp = os.path.abspath(rp); A = f'{rp}/assets/ms'
@@ -167,7 +167,7 @@ def export_part(name, pr, pal, piv, ppm):
 GUI = {'rifle': (0, -90, -35), 'saber': (0, -60, -45), 'bazooka': (0, -90, -35), 'funnel0': (0, 205, -35), 'torso': (12, 205, 0), 'head': (8, 205, 0), 'shield': (0, -60, -20), 'shot_rocket': (0, -60, -35)}
 HIDE = {'scale': [0, 0, 0]}
 def main():
-    jobs = []; meta = {}; bad = []; global PAINT, PALS; PAINT = {}; PALS = {}
+    jobs = []; meta = {}; bad = []; global PAINT, PALS; PAINT = {}; PALS = {}; XP = {}; XR = {}
     if uni == 'common':
         kit.PRIMS.clear(); kit.common('P'); jobs.append(('', None, {k: list(v) for k, v in kit.PRIMS.items()}, {'P': 'FF6FC4'}))
         json.dump({'model': {'type': 'minecraft:empty'}}, open(f'{A}/items/void.json', 'w'))
@@ -179,7 +179,7 @@ def main():
             try: pr, rec = frame.build(u)
             except Exception as e:
                 import traceback; t = traceback.extract_tb(e.__traceback__); bad.append(u['id']); print('MSERR', u['id'], type(e).__name__, e, [f'{os.path.basename(x.filename)}:{x.lineno}:{x.colno}' for x in t[1:]]); continue
-            jobs.append((u['id']+'/', u, pr, u['pal'])); PALS[u['id']] = {'pal': {k: v for k, v in u['pal'].items() if len(k) == 1}}; meta[u['id']] = dict(id=u['id'], ko=u['ko'], en=u['en'], h=u['h'], uni=uni, cls=CLX.SHIP if u.get('ship') else frame.BIGGER.get(u.get('form_of', u['id'])) or frame.cls_of(u['h']), mel=u['mel'], w=u['w'], rec=rec, beam=u['pal']['P'], parts={}, **({'fr': u['pal']['R']} if 'tall' in u else {}), **({'ship': 1} if u.get('ship') else {}), **{k: u[k] for k in ('form_of', 'form', 'back', 'tall', 'lift') if k in u})
+            jobs.append((u['id']+'/', u, pr, u['pal'])); XP[u['id']+'/'] = equip.prims(u, pr); PALS[u['id']] = {'pal': {k: v for k, v in u['pal'].items() if len(k) == 1}}; meta[u['id']] = dict(id=u['id'], ko=u['ko'], en=u['en'], h=u['h'], uni=uni, cls=CLX.SHIP if u.get('ship') else frame.BIGGER.get(u.get('form_of', u['id'])) or frame.cls_of(u['h']), mel=u['mel'], w=u['w'], rec=rec, beam=u['pal']['P'], parts={}, **({'fr': u['pal']['R']} if 'tall' in u else {}), **({'ship': 1} if u.get('ship') else {}), **{k: u[k] for k in ('form_of', 'form', 'back', 'tall', 'lift') if k in u})
             for i, (_, b) in enumerate(u.get('stage', ()), 1): sp, _r = frame.build({**u, 'build': b}); jobs.append((f"{u['id']}_{i}/", None, sp, u['pal'])); meta[u['id']].setdefault('stages', []).append([f"{u['id']}_{i}", _])
             assert all(p in J_.ORDER for p in pr), [p for p in pr if p not in J_.ORDER]
     if bad: raise SystemExit(1)
@@ -199,6 +199,14 @@ def main():
                 D = damage.decals(prims, faces_of, axes, zlib.crc32((pre+p).encode()))
                 if D: dec.append((pre, p, [(FLIP@(c-piv)*Q+8, euler(FLIP@R), s*Q, k) for c, R, s, k in D], list(CLX.STD).index(meta[u['id']]['cls']) if meta[u['id']]['cls'] in CLX.STD else len(CLX.STD))); meta[u['id']].setdefault('dec', []).append(p)
             if u: meta[u['id']]['parts'][p] = t; R_ = float(np.linalg.norm(P, axis=1).max()); meta[u['id']].setdefault('ext', {})[p] = [P.min(0).round(2).tolist(), P.max(0).round(2).tolist()]
+        for p, prims in XP.get(pre, {}).items():      # 추가 장비 (equip.py): 같은 관절 기준의 장비만 담은 모델
+            piv = np.array(J_.J[p][2], float); P = np.concatenate([np.asarray(q) for _, q in prims])-piv
+            if np.abs(P).max() > REACH: prims = [(c, (np.asarray(q)-piv)*min(1, REACH*.98/np.abs(P).max())+piv) for c, q in prims]
+            t, e = export_part(p, prims, pal, piv, PPM[0]/(1.6 if u['h'] > 34 else 1))
+            while max(np.abs(np.concatenate([x[0]-x[2]/2-8, x[0]+x[2]/2-8])).max() for x in e) > 24: prims = [(c, (np.asarray(q)-piv)*.96+piv) for c, q in prims]; t, e = export_part(p, prims, pal, piv, PPM[0]/(1.6 if u['h'] > 34 else 1))
+            ci = list(CLX.STD).index(meta[u['id']]['cls']) if meta[u['id']]['cls'] in CLX.STD else len(CLX.STD); code = ci*30+J_.ORDER.index(p)
+            t = TL([(c & ~0x070707) | (code & 7) << 16 | (code >> 3 & 7) << 8 | code >> 6 for c in t]); t.info = []      # 조종석 시점 숨김 표식을 미리 (도색하지 않는 색)
+            XR[(pre, p)] = t; res.append((pre, None, p+'_x', t, e, 0.)); meta[u['id']].setdefault('eqp', []).append(p)
         print('MS', pre, 'elements', sum(len(r[4]) for r in res if r[0] == pre), 'faces', tot)
     if bad: raise SystemExit(1)
     # 모양 텍스처 배치 -> 페이지
@@ -234,7 +242,9 @@ def main():
         tx = sorted(tx); mdl = {'textures': {**{t: f'ms:item/{t}' for t in tx}, 'particle': f'ms:item/{tx[0]}'}, 'elements': out}
         if p in GUI: s = min(4., 17./(size*Q)); mdl['display'] = {'gui': {'rotation': GUI[p], 'scale': [round(s, 3)]*3}, **{k: HIDE for k in ('firstperson_righthand', 'firstperson_lefthand', 'thirdperson_righthand', 'thirdperson_lefthand')}}
         n = pre+p.lower(); json.dump(mdl, open(f'{A}/models/item/{n}.json', 'w'), separators=(',', ':'))
-        json.dump({'model': {'type': 'minecraft:model', 'model': f'ms:item/{n}', 'tints': [{'type': 'minecraft:custom_model_data', 'index': i, 'default': t} for i, t in enumerate(tints)]}}, open(f'{A}/items/{n}.json', 'w'), separators=(',', ':'))
+        d_ = {'type': 'minecraft:model', 'model': f'ms:item/{n}', 'tints': [{'type': 'minecraft:custom_model_data', 'index': i, 'default': t} for i, t in enumerate(tints)]}
+        if (pre, p) in XR: d_ = equip.item_def(d_, f'ms:item/{n}_x', XR[(pre, p)], len(tints))
+        if not p.endswith('_x'): json.dump({'model': d_}, open(f'{A}/items/{n}.json', 'w'), separators=(',', ':'))
     for pre, p, D, ci in dec:
         code = ci*30+J_.ORDER.index(p); E_ = []      # 색 아래 3비트: 조종석 시점에서 숨기는 표식 (classes.order 순서 = 셰이더 표)
         for c, e, s, k in D: x, y = k % 2*8, k//2*8; E_.append({'from': rd(c-s/2, 4), 'to': rd(c+s/2, 4), 'rotation': {'origin': rd(c, 4), 'x': round(float(e[0]), 3)+0., 'y': round(float(e[1]), 3)+0., 'z': round(float(e[2]), 3)+0.}, 'faces': {'south': {'uv': [x+.06, y+.06, x+7.94, y+7.94], 'texture': '#d', 'tintindex': 0}}})

@@ -1,7 +1,7 @@
 # 기체 체력 (ms_engine.py, datapack.py 공용). 점수 nu_hp 현재, nu_hx 최대 (둘 다 10배), nu_hr 마지막 피격 뒤 남은 회복 대기(틱)
 # 몸통 판정 = 기체에 겹쳐 둔 보이지 않는 떠돌이 상인(ms_body, 크기 조절). 화살·폭발·몹·다른 기체의 공격을 그대로 맞고, 줄어든 생명력을 매 틱 기체 체력으로 옮긴 뒤 다시 채운다
 #   떠돌이 상인을 쓰는 이유: 평화 난이도에서도 남고, 키가 크고 좁고, 좀비·약탈자가 스스로 공격한다. 폭은 좌석 판정(7K)보다 좁아야 탑승 우클릭을 가리지 않는다
-import re, trigger, psycho, damage
+import re, trigger, psycho, damage, equip
 T = 'minecraft:wandering_trader'; BODY = f'@e[type={T},tag=nu_body]'; WAIT = 300
 FOE = f'type={T},tag=ms_body,tag=!nu_ob'      # nu_ob: 지금 공격하는 기체 자신의 몸통
 def lines(name, s):      # 거리로 찾는 공격은 발 위치만 보므로, 큰 몸통은 상자가 겹치는지로 따로 찾는다
@@ -25,7 +25,7 @@ def lines(name, s):      # 거리로 찾는 공격은 발 위치만 보므로, �
     if name == 'pilot/setup': s += '\nattribute @s minecraft:entity_interaction_range modifier remove nu:cockpit\nattribute @s minecraft:entity_interaction_range modifier add nu:cockpit -1 add_multiplied_total'      # 아래를 볼 때 자기 몸통을 누르지 않게
     if name == 'pilot/leave': s = 'attribute @s minecraft:entity_interaction_range modifier remove nu:cockpit\n'+s
     if name == 'mech/hud': s = s.replace('scoreboard players set @s nu_hud 0', 'scoreboard players set @s nu_hud 0\nscoreboard players set #10 nu_tmp 10\nscoreboard players operation #hv nu_tmp = @s nu_hp\nscoreboard players operation #hv nu_tmp /= #10 nu_tmp\nscoreboard players operation #hm nu_tmp = @s nu_hx\nscoreboard players operation #hm nu_tmp /= #10 nu_tmp', 1); assert '#hm' in s
-    return psycho.shots(name, trigger.lines(name, damage.lines(name, s)))
+    return equip.lines(name, psycho.shots(name, trigger.lines(name, damage.lines(name, s))))
 def install(g, init):      # init: 최대 체력(x10)을 nu_hx 에 넣는 명령
     fn, SEAT = g['fn'], g['SEAT']; K = SEAT/22.3
     fn('hp/own', f'tag @e[type={T},tag=nu_ob] remove nu_ob\nexecute as {BODY} if score @s nu_id = #cur nu_id run tag @s add nu_ob')

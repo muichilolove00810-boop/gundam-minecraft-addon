@@ -69,6 +69,9 @@ for id in ids:
         R, t_, hide = Wd[p]
         if hide: continue
         piv = np.array(M.J[p][2], float); obs.append(load(id, p, t, R, R@piv+t_, 1))
+        if p in u.get('eqp', ()) and os.environ.get('EQ', '1') == '1':      # 추가 장비 (equip.py): 아이템 정의의 두 번째 모델 색
+            x_ = json.load(open(f'{A}/items/{id}/{p.lower()}.json'))['model']['models'][1]['on_true']; tx_ = {d_['index']: d_['default'] for d_ in x_['tints']}
+            obs.append(load(id, p+'_x', [tx_.get(i, 0xFFFFFF) for i in range(max(tx_)+1)], R, R@piv+t_, 1))
     bpy.context.view_layer.update(); P = np.array([o.matrix_world@Vector(c) for o in obs for c in o.bound_box]); lo, hi = P.min(0), P.max(0); size = max(hi[2]-lo[2], (hi[0]-lo[0])*H/W*.98, 22)*1.04; c = Vector(((lo[0]+hi[0])/2, 0, (lo[2]+hi[2])/2)); cam.data.ortho_scale = size
     if os.environ.get('ZOOM'): fy, fr = map(float, os.environ['ZOOM'].split(',')); c = Vector((c[0], 0, lo[2]+(hi[2]-lo[2])*fy)); cam.data.ortho_scale = size*fr      # 확인용 확대: ZOOM=높이비율,배율
     if u.get('ship') and not ICON: Vs = [o.matrix_world@v.co for o in obs for v in o.data.vertices]; c = (lo+hi)/2; c = Vector(c)

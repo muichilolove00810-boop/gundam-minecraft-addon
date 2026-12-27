@@ -2,7 +2,7 @@
 # blender -b --factory-startup --python export_mc.py -- <리소스팩 폴더> <meta.json>
 import sys, os, json, shutil, zlib, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import model as M, textures as T, screens
+import model as M, textures as T, screens, equip
 from hull import hull
 rp, metaf = [os.path.abspath(a) for a in sys.argv[sys.argv.index('--')+1:][:2]]
 NS = M.CFG['ns']; A = f'{rp}/assets/{NS}'; [shutil.rmtree(f'{A}/{d}', ignore_errors=True) for d in ('items', 'models', 'textures')]
@@ -106,6 +106,8 @@ def faces_of(part):
 # ---------- 텍스처 페이지 채우기 ----------
 pages = []; cache = {}; quads = {}; jobs = []
 todo = [p for p in M.ORDER+M.SHOTS+M.COCKPIT if p not in ALIAS]
+EQX = equip.prims(dict(id=M.MECH, h=22), {p: M.PRIMS[p] for p in M.ORDER if p in M.PRIMS})      # 추가 장비 (equip.py): <부품>_x, 부품과 같은 관절·중심·배율
+for p_, q_ in EQX.items(): M.PRIMS[p_+'_x'] = q_; todo.insert(todo.index(p_)+1, p_+'_x')
 for part in todo:
     r = ppm(part); quads[part] = []
     for col, n, v, u, w, off in faces_of(part):
@@ -157,9 +159,9 @@ def save(part, els, extra=None):
     tx = sorted({f['texture'][1:] for e in els for f in e['faces'].values()})
     json.dump({'textures': {**{t: f'{NS}:item/{t}' for t in tx}, 'particle': f'{NS}:item/{tx[0]}'}, 'elements': els, **(extra or {})}, open(f'{A}/models/item/{part.lower()}.json', 'w'), separators=(',', ':'))
 for part in todo:
-    ck = part.startswith('ck_'); piv = np.zeros(3) if ck or part not in M.J else np.array(M.J[part][2], float)
-    allp = np.concatenate([np.asarray(p) for _, p in M.PRIMS[part]])-piv; mid = np.zeros(3) if ck else (allp.min(0)+allp.max(0))/2
-    q = CQ if ck else min(23.5/max(abs((FLIP@(c-piv-mid))[i])+(w/2, h/2, 0)[i] for _, c, _, w, h, _ in quads[part] for i in range(3)), 64.)
+    ck = part.startswith('ck_'); bx = part[:-2] if part.endswith('_x') else None; piv = np.zeros(3) if ck or (bx or part) not in M.J else np.array(M.J[bx or part][2], float)
+    allp = np.concatenate([np.asarray(p) for _, p in M.PRIMS[bx or part]])-piv; mid = np.zeros(3) if ck else (allp.min(0)+allp.max(0))/2
+    q = CQ if ck else min(23.5/max(abs((FLIP@(c-piv-mid))[i])+(w/2, h/2, 0)[i] for _, c, _, w, h, _ in quads[part]+quads.get((bx or part)+'_x', [])+(quads[bx] if bx else []) for i in range(3)), 64.)      # 장비가 있으면 둘 다 들어가는 배율
     els = []
     for key, c, R, w, h, gl in quads[part]:
         pg, x, y = cache[key]; F = np.eye(3) if ck else FLIP
@@ -169,11 +171,14 @@ for part in todo:
     if ck:      # 손 위치 이동을 상쇄해 모델 중심을 카메라에 맞춘다
         extra['display'] = {k: dict(CKD) for k in ('firstperson_lefthand', 'firstperson_righthand')}
     else:
-        meta[part] = {'c': rd(mid, 5), 's': 16/q}
+        if not bx: meta[part] = {'c': rd(mid, 5), 's': 16/q}
         if part in GUI:
             s = min(4., 1.12*16/(np.ptp(allp, axis=0).max()*q)); extra['display'] = {'gui': {'rotation': GUI[part], 'scale': [round(s, 3)]*3}, **{k: HIDE for k in ('firstperson_righthand', 'firstperson_lefthand', 'thirdperson_righthand', 'thirdperson_lefthand')}}
     save(part, els, extra); total += len(els)
-    if not ck and part != 'shield': json.dump({'model': {'type': 'minecraft:model', 'model': f'{NS}:item/{part.lower()}', 'tints': TINTS}}, open(f'{A}/items/{part.lower()}.json', 'w'))
+    if not ck and not bx and part != 'shield':
+        d_ = {'type': 'minecraft:model', 'model': f'{NS}:item/{part.lower()}', 'tints': TINTS}
+        if part in EQX: d_ = {'type': 'minecraft:composite', 'models': [d_, {'type': 'minecraft:condition', 'property': 'minecraft:custom_model_data', 'index': 0, 'on_true': {'type': 'minecraft:model', 'model': f'{NS}:item/{part.lower()}_x', 'tints': TINTS}, 'on_false': {'type': 'minecraft:empty'}}]}
+        json.dump({'model': d_}, open(f'{A}/items/{part.lower()}.json', 'w'))
     print('MC', part, 'faces', len(els))
 for a, b in ALIAS.items(): meta[a] = meta[b]; shutil.copy(f'{A}/items/{b}.json', f'{A}/items/{a}.json')
 # 무기별 메인 스크린 모델
@@ -190,4 +195,5 @@ json.dump({'hand_animation_on_swap': False, 'model': {'type': 'minecraft:select'
     {'when': ['thirdperson_lefthand', 'thirdperson_righthand'], 'model': {'type': 'minecraft:empty'}}],
     'fallback': {'type': 'minecraft:model', 'model': NS+':item/shield', 'tints': TINTS}}}, open(f'{A}/items/shield.json', 'w'))
 meta['_hide'] = M.hide_table(); meta['_paint'] = {'slots': SLOTS, 'orig': [int(T.PAL[c], 16) for c in SLOTS], 'neu': NEU}
+if EQX: meta['_eqp'] = sorted(EQX)
 json.dump(meta, open(metaf, 'w')); print('MC', M.MECH, 'total faces', total, 'pages', len(pages), 'regions', len(jobs))

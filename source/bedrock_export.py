@@ -5,7 +5,7 @@
 import sys, os, json, glob, struct, zlib, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 rp, tmp, *ids = sys.argv[sys.argv.index('--')+1:]; rp, tmp = os.path.abspath(rp), os.path.abspath(tmp); A = os.path.abspath(HERE+'/../nu_gundam_resourcepack/assets')
-import model as M, classes as CLX, bpy, stats, transform as TR, damage, drone
+import model as M, classes as CLX, bpy, stats, transform as TR, damage, drone, equip
 FLIP = np.diag([-1., 1., -1.]); TEX = 512 if M.MECH == 'base' else 1024      # 기체 하나의 텍스처 한 변 (모바일 한도 안)
 rd = lambda a, k=3: [round(float(x), k)+0. for x in a]
 def write(p, d): os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w', encoding='utf8', newline='\n').write(json.dumps(d, ensure_ascii=False, separators=(',', ':')))
@@ -185,7 +185,7 @@ def hurt_of(P, K, arm, ship=False, dec=()):      # 손상 표 (damage.py 와 같
     for q in damage.loss(P, arm, ship):
         x = [y for p in q for y in [p]+([] if ship and p == 'thighL' else damage.KID.get(p, [])) if y in P and y not in gone]; gone += x; ls.append(x)
     r0 = rest(); return dict(ls=ls, dc=[[p for p in q if p in dec] for q in damage.DEC], j={p: rd(r0[p]*K, 2) for p in damage.WRECK if p in P})
-def bones_of(ns, pre, parts, meta, K, ps={}, dec=()):
+def bones_of(ns, pre, parts, meta, K, ps={}, dec=(), eqp=()):
     r0 = rest(); out = [('body', None, np.array([0, 12.5, 0])*K, None)]
     for n in M.ORDER:
         m = (meta or {}).get(n)
@@ -194,13 +194,19 @@ def bones_of(ns, pre, parts, meta, K, ps={}, dec=()):
             a = M.CFG.get('alias', {}).get(n, n).lower(); src = (ns, f'{A}/{ns}/models/item/{a}.json', [0xFFFFFF], np.array(m['c'], float), m['s'])
         else: src = (ns, f'{A}/{ns}/models/item/{pre}{n.lower()}.json', parts[n], np.zeros(3), PS*ps.get(n, 1))
         out.append((n, M.J[n][0] or 'body', r0[n]*K, src))
+        if ns != 'ms' and n in (meta or {}).get('_eqp', ()):      # ν·사자비: 같은 중심·배율, 같은 색 번호
+            out.append((n+'_x', n, r0[n]*K, (ns, f'{A}/{ns}/models/item/{n.lower()}_x.json', [0xFFFFFF], np.array(m['c'], float), m['s'])))
+        if n in eqp and ns == 'ms':      # 추가 장비 (equip.py): 부위에 붙어 다니고 gundam:eq 이면 보인다
+            x_ = json.load(open(f'{A}/ms/items/{pre}{n.lower()}.json', encoding='utf8'))['model']['models'][1]['on_true']; tx_ = {d_['index']: d_['default'] for d_ in x_['tints']}
+            out.append((n+'_x', n, r0[n]*K, (ns, f'{A}/{ns}/models/item/{pre}{n.lower()}_x.json', [tx_.get(i, 0xFFFFFF) for i in range(max(tx_)+1)], np.zeros(3), PS*ps.get(n, 1))))
         if n in dec: out.append(('d_'+n, n, r0[n]*K, (ns, f'{A}/{ns}/models/item/{pre}d_{n.lower()}.json', [0xF8F8F8], np.zeros(3), PS*ps.get(n, 1))))      # 손상 표시: 부위에 붙어 다니고 단계가 되면 보인다
     return out
 if M.MECH in ('nu', 'sazabi'):
     id = M.MECH; ns = M.CFG['ns']; meta = json.load(open(f'{HERE}/meta_{id}.json')); parts = [n for n in M.ORDER if n in meta]; h = dict(nu=22, sazabi=23)[id]; u = dict(id=id, h=h); rec = dict(vul=(.63, 21.6, 1.1)); P = parts; X = lambda s, k, n, **q: weapon(id, u, s, k, n, {}, P, rec, 1., None, **q)
     if id == 'nu': w = {'1': X('1', 'melee', '빔 사벨'), '2': X('2', 'beam', '빔 라이플', pos=(0, .58, 8.6)), '3': X('3', 'bz', '뉴 하이퍼 바주카', pos=(0, 0, 5.4)), '4': X('4', 'funnel', '핀 판넬'), '5': X('5', 'vulcan', '60mm 발칸')}
     else: w = {'1': X('1', 'melee', '빔 토마호크'), '2': X('2', 'beam3', '빔 샷 라이플', pos=(0, .5, 8.9)), '3': X('3', 'mega', '확산 메가입자포', src='chest', pos=(0, 16.3, 3.)), '4': X('4', 'funnel', '판넬'), '5': X('5', 'missile', '실드 미사일', src='arm')}
-    finish(id, dict(id=id, ko=dict(nu='ν건담', sazabi='사자비')[id], en=M.CFG['title'].replace('ν', 'NU'), u='우주세기', h=h, K=1., cls='nu', w=w, shield=True, seat=22.3, beam='FF4AA8' if id == 'nu' else 'FFC040', **hurt_of(parts, 1., id == 'sazabi')), bones_of(ns, '', parts, meta, 1.), 1., parts, 0)
+    ep = equip.prof(id); ei = {'eq': dict(n=ep['missile'], b=ep['booster'], s=ep['shield'], a=ep['armor'], names=ep['names'], f=equip.fuel(ep), sq=equip.shield(ep), **({'w': X('5', 'missile', '미사일', src='back', pos=(2.1, 21.6, -2.0))} if ep['missile'] else {}))} if ep and meta.get('_eqp') else {}
+    finish(id, dict(id=id, ko=dict(nu='ν건담', sazabi='사자비')[id], en=M.CFG['title'].replace('ν', 'NU'), u='우주세기', h=h, K=1., cls='nu', w=w, shield=True, seat=22.3, beam='FF4AA8' if id == 'nu' else 'FFC040', **hurt_of(parts, 1., id == 'sazabi'), **ei), bones_of(ns, '', parts, meta, 1.), 1., parts, 0)
 if M.MECH == 'nu':
     TEX = 64; BM = sorted({u['beam'].upper() for f in glob.glob(HERE+'/meta_orig/[a-z]*.json')+glob.glob(HERE+'/meta_orig/_forms_*.json') for u in json.load(open(f, encoding='utf8')).values() if u}|{'FF4AA8', 'FFC040'}); write(f'{tmp}/_beams.json', BM)
     for s in ('shot_beam', 'shot_rocket', 'shot_bullet'):      # 탄: 방향은 속성(yaw, pitch)으로 돌린다
@@ -244,7 +250,9 @@ if M.MECH == 'base':
         if u.get('form_of'): info |= dict(form_of=u['form_of'], form=dict(to=u['form_of'], name=u['back']))
         elif id in MATE: info['form'] = dict(to=MATE[id]['id'], name=MATE[id]['form'])      # 모습이 바뀌는 변신
         if u.get('combo'): info['combo'] = {**u['combo'], 'cid': u['combo'].get('cid', id)}
-        finish(id, info, bones_of('ms', id+'/', P, None, K, (CC or {}).get('pscale', {}), u.get('dec', ())), K, P, u['mel'], tfk); M.J.clear(); M.J.update(J_); M.BODY.clear(); M.BODY.update(B_)
+        ep = equip.prof(id)
+        if ep and u.get('eqp'): info['eq'] = dict(n=ep['missile'], b=ep['booster'], s=ep['shield'], a=ep['armor'], names=ep['names'], f=equip.fuel(ep), sq=equip.shield(ep), **({'w': weapon(id, u, '5', 'missile', '미사일', {'src': 'back', 'cd': 30}, P, rec, K, tfk)} if ep['missile'] else {}))
+        finish(id, info, bones_of('ms', id+'/', P, None, K, (CC or {}).get('pscale', {}), u.get('dec', ()), u.get('eqp', ()) if info.get('eq') else ()), K, P, u['mel'], tfk); M.J.clear(); M.J.update(J_); M.BODY.clear(); M.BODY.update(B_)
         for i, (n_, t_) in enumerate(u.get('stages', ()), 1):      # 디스트로이 모드 변신 중간 단계: 장갑이 덜 벌어진 모델과 덜 늘어난 골격
             Ps = {n: [q['default'] for q in json.load(open(f'{A}/ms/items/{n_}/{n.lower()}.json', encoding='utf8'))['model']['tints']] for n in P if os.path.exists(f'{A}/ms/items/{n_}/{n.lower()}.json')}      # 중간 모델은 부위마다 색 순서가 달라 자기 색을 쓴다
             with CLX.Tall(M, u, t_): geometry(f'gundam.{id}_s{i}', bones_of('ms', n_+'/', Ps, None, K, (CC or {}).get('pscale', {})), f'{rp}/models/entity/{id}_s{i}.geo.json', f'{rp}/textures/entity/{id}_s{i}.png', K, (48, 40, 12), glow=False)

@@ -36,7 +36,7 @@ import org.slf4j.Logger;
 
 /**
  * 26.3 아이템 모델을 1.21.1 에서 그린다. 기체 부품(아이템 디스플레이), 조종석, 손에 든 것 모두.
- * 아이템 정의: assets/&lt;ns&gt;/nu26/items/&lt;path&gt;.json (model / condition keybind_down / select display_context·custom_model_data / composite / empty)
+ * 아이템 정의: assets/&lt;ns&gt;/nu26/items/&lt;path&gt;.json (model / condition keybind_down·custom_model_data / select display_context·custom_model_data / composite / empty)
  * 모델: assets/&lt;ns&gt;/nu26/models/&lt;path&gt;.json (축 여러 개 회전, tintindex, light_emission, display), 그림: assets/&lt;ns&gt;/textures/nu26/&lt;path&gt;.png
  * 그림은 블록 아틀라스에 넣지 않고 장마다 따로 그린다 (기체 그림이 모두 합쳐 아틀라스 한도를 넘는다). 움직이는 그림(.mcmeta)은 칸을 골라 그린다.
  * 1인칭 숨김 (26.3 에서는 셰이더): 조종 중인 기체는 하늘 빛 15 / 블록 빛 2 (빛나는 면은 15) 로 켜지고 색의 아래 3 비트에 부위 번호가 있다.
@@ -100,6 +100,13 @@ public final class Nu26 {
         }
     }
 
+    private record FlagNode(int index, Node on, Node off) implements Node {      // condition custom_model_data: flags[index]
+        @Override
+        public void collect(Eval e, List<Leaf> out) {
+            (e.cmd != null && index < e.cmd.flags().size() && e.cmd.flags().get(index) ? on : off).collect(e, out);
+        }
+    }
+
     private record SelectNode(boolean context, int index, Map<String, Node> cases, Node fallback) implements Node {
         @Override
         public void collect(Eval e, List<Leaf> out) {
@@ -143,6 +150,8 @@ public final class Nu26 {
                 return new ModelNode(ResourceLocation.parse(o.get("model").getAsString()), tints.toArray(Tint[]::new));
             }
             case "condition":
+                if (o.get("property").getAsString().endsWith("custom_model_data"))
+                    return new FlagNode(o.has("index") ? o.get("index").getAsInt() : 0, node(o.getAsJsonObject("on_true")), node(o.getAsJsonObject("on_false")));
                 return new KeyNode(o.get("keybind").getAsString(), node(o.getAsJsonObject("on_true")), node(o.getAsJsonObject("on_false")));
             case "select": {
                 boolean context = o.get("property").getAsString().endsWith("display_context");
