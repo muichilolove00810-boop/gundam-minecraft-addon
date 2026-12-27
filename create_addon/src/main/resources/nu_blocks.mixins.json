@@ -2,6 +2,6 @@
   "required": true,
   "package": "nu.create.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ItemRendererMixin", "CreativeScreenAccess"],
+  "client": ["ItemRendererMixin", "CreativeScreenAccess", "ItemInHandMixin"],
   "injectors": {"defaultRequire": 1}
 }

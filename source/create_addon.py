@@ -11,7 +11,8 @@ z = zipfile.ZipFile(src); N = [n for n in z.namelist() if not n.endswith('/')]; 
 unit_list = R('nu_blocks.units.json')['units']; units = {u['id'] for u in unit_list}
 blocks = R('nu_blocks.blocks.json')['blocks']; mats = R('nu_blocks.materials.json')['materials']; ores = R('nu_blocks.ores.json')
 GEAR = {n.rsplit('/', 1)[1][:-5] for n in N if n.startswith('assets/nu_blocks/items/gear_')}      # 소형 무장: 26.3 모델 그대로 (모드의 Nu26 가 그린다)
-SKIP = {'cockpit_stick'}      # 조종석 조종간·기체 팔은 아직 1.21.1 에 없다
+STICK = 'cockpit_stick'      # 조종석 조종간: 아이템은 없고 모델만 (모드가 1인칭에 그린다)
+SKIP = set()
 keep = {b['id'] for b in blocks} | {m['id'] for m in mats} | {b['id'] for b in ores['blocks']} | {i['id'] for i in ores['items']} | {'unit_'+u for u in units} | GEAR
 def w(p, d):
     p = os.path.join(O, p); os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -35,14 +36,15 @@ for n in N:
     elif n.startswith('assets/nu_blocks/models/item/'): w(n, z.read(n))
     elif n.startswith('assets/nu_blocks/items/'):      # 1.21.4+ 아이템 모델 정의 -> 1.21.1 models/item
         i = n.rsplit('/', 1)[1][:-5]
-        if i in GEAR:      # 26.3 정의는 Nu26 가 읽고, 바닐라에는 자리만 (그려지지 않는다)
+        if i == STICK: w(f'assets/nu_blocks/nu26/items/{i}.json', z.read(n))
+        elif i in GEAR:      # 26.3 정의는 Nu26 가 읽고, 바닐라에는 자리만 (그려지지 않는다)
             w(f'assets/nu_blocks/nu26/items/{i}.json', z.read(n)); w(f'assets/nu_blocks/models/item/{i}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'nu_blocks:item/faction_cloth'}})
         elif i in keep:
             m = R(n)['model']['model']; own = f'assets/nu_blocks/models/item/{i}.json'
             if m != f'nu_blocks:item/{i}': w(own, {'parent': m})      # 재료처럼 같은 이름의 모델이면 위에서 그대로 옮겼다 (부모로 쓰면 자기 자신을 가리켜 그림이 빠진다)
     elif n.startswith('assets/nu_blocks/lang/'):
         ko = n.endswith('ko_kr.json')
-        d = {k: v for k, v in R(n).items() if not any(k.endswith('.'+g) for g in SKIP)}
+        d = {k: v for k, v in R(n).items() if not k.endswith('.'+STICK)}
         d.update({f'itemGroup.nu_blocks.era_{k.rstrip("_")}': ('건담 ' if ko else 'Gundam: ')+(F.ERA_KO if ko else F.ERA_EN)[k] for k in F.ORDER})
         d['item.nu_blocks.faction_flag'] = '진영' if ko else 'Faction'
         d['key.categories.nu_blocks'] = d.pop('key.category.nu_blocks.units', '건담 분리 유닛')

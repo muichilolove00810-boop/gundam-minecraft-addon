@@ -102,9 +102,11 @@ final class NuSelfTest {
             mc.setScreen(scr);
             ((CreativeScreenAccess) scr).nu$selectTab(tab);
         } else if (w.equals("close")) mc.setScreen(null);
+        else if (w.startsWith("slot ")) mc.player.getInventory().selected = Integer.parseInt(w.substring(5).trim());
         else if (w.equals("use")) mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
         else if (w.equals("third")) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
         else if (w.equals("first")) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        else if (w.equals("nochat")) mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
         else if (w.equals("quit")) {
             LOG.info("NUTEST END");
             mc.stop();

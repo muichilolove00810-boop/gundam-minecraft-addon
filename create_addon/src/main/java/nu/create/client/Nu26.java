@@ -51,6 +51,8 @@ public final class Nu26 {
     private static final Map<ResourceLocation, Anim> ANIMS = new HashMap<>();
     private static final Map<String, KeyMapping> KEYS = new HashMap<>();
     private static float[][] hide;
+    /** 조종석 1인칭 (조종간·기체 팔) 을 그리는 동안은 숨김 표식을 보지 않는다 */
+    public static boolean noHide;
     private static final Vector3f V = new Vector3f();
 
     /** 자원 다시 불러오기 (F3+T) 때 */
@@ -375,6 +377,7 @@ public final class Nu26 {
 
     private static ResourceLocation texture(String ref) {
         ResourceLocation r = ResourceLocation.parse(ref);
+        if (r.getNamespace().equals("minecraft")) return r.withPath("textures/" + r.getPath() + ".png");      // 바닐라 그림 (조종간의 콘크리트 등)
         return r.withPath("textures/nu26/" + r.getPath() + ".png");
     }
 
@@ -436,7 +439,7 @@ public final class Nu26 {
         n.collect(new Eval(ctx, stack.get(GundamCreate.CMD.get())), leaves);
         if (ctx == ItemDisplayContext.GUI) Lighting.setupFor3DItems();      // 종이(평면 아이템) 대신 입체로 비춘다
         long time = Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0;
-        boolean world = ctx == ItemDisplayContext.NONE;
+        boolean world = ctx == ItemDisplayContext.NONE && !noHide;
         for (Leaf leaf : leaves) {
             Model m = leaf.model;
             ps.pushPose();
