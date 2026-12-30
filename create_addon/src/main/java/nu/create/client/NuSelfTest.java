@@ -104,6 +104,12 @@ final class NuSelfTest {
         } else if (w.equals("close")) mc.setScreen(null);
         else if (w.startsWith("slot ")) mc.player.getInventory().selected = Integer.parseInt(w.substring(5).trim());
         else if (w.equals("use")) mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        else if (w.startsWith("useblock ")) {      // 블록 우클릭 (기계 화면 열기 등): useblock x y z
+            String[] a = w.substring(9).trim().split("\\s+");
+            net.minecraft.core.BlockPos p = new net.minecraft.core.BlockPos(Integer.parseInt(a[0]), Integer.parseInt(a[1]), Integer.parseInt(a[2]));
+            mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p), net.minecraft.core.Direction.UP, p, false));
+        }
         else if (w.equals("third")) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
         else if (w.equals("first")) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
         else if (w.equals("nochat")) mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);

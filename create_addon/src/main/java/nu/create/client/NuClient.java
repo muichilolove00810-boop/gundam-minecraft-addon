@@ -60,6 +60,7 @@ public final class NuClient {
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post ev) -> tick());
         NuSelfTest.init();
+        bus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent ev) -> ev.register(nu.create.NuMachines.MENU.get(), MachineScreen::new));
         bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent ev) -> ev.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
             @Override
             public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(LivingEntity e, net.minecraft.world.InteractionHand hand, ItemStack stack) {
@@ -104,6 +105,7 @@ public final class NuClient {
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
+        NuAutoJoin.tick(mc);
         jetpack(mc);
         if (mc.player == null || mc.getConnection() == null || !mc.getConnection().hasChannel(NuKeys.Keys.TYPE)) {
             sent = -1;

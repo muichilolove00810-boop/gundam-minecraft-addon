@@ -105,6 +105,48 @@ for m in reactors:
 cr('crushing/gundarium_blocks', {'type': 'create:crushing', 'processing_time': 250, 'ingredients': [{'tag': 'nu_blocks:gundarium'}],
     'results': [{'id': NB('gundarium_alloy'), 'count': 2}, {'id': NB('gundarium_alloy'), 'chance': 0.5}]})      # 장갑 블록을 부수면 합금이 돌아온다
 w('data/c/tags/item/ores/gundarium.json', {'replace': False, 'values': [NB('gundarium_ore'), NB('deepslate_gundarium_ore')]})
+# ---------- 자동 공정 기계 (nu.create.NuMachines): 정련기 / 재료 가공기 / MS 조립 공장 ----------
+MACH = [('gundarium_refinery', '건다리움 정련기', 'Gundarium Refinery', (232, 116, 59), ['AAA', 'ABA', 'ARA'], {'A': NB('gundarium_alloy'), 'B': 'minecraft:blast_furnace', 'R': NB('reactor_1')},
+         ['구울 수 있는 재료(건다리움 광석·원석 등)를 넣으면 자동으로 구워요', '위·옆에서 넣고 아래로 빼기 (호퍼·Create 벨트)']),
+        ('material_fabricator', '재료 가공기', 'Material Fabricator', (59, 140, 232), ['APA', 'CMC', 'APA'], {'A': NB('gundarium_alloy'), 'P': NB('armor_plate'), 'C': 'minecraft:crafter', 'M': NB('movable_frame')},
+         ['견본 칸에 만들 재료를 하나 두면, 들어온 재료로 그것을 계속 만들어요', '합금·장갑판·프레임·핵융합로·소형 무장 등']),
+        ('ms_assembly_factory', 'MS 조립 공장', 'MS Assembly Factory', (232, 196, 59), ['PFP', 'FRF', 'PCP'], {'P': NB('armor_plate'), 'F': NB('movable_frame'), 'R': NB('reactor_2'), 'C': 'minecraft:crafter'},
+         ['견본 칸에 기체 생성알을 하나 두면, 들어온 부품으로 그 기체를 계속 조립해요', '한 대에 10초'])]
+def mtex(col, part, lit=False):
+    S = 32; px = []
+    for y in range(S):
+        for x in range(S):
+            edge = x in (0, S-1) or y in (0, S-1); bolt = (x in (2, S-3)) and (y in (2, S-3))
+            base = (58, 64, 72) if edge else (150, 158, 168) if bolt else (96, 104, 114) if (x//8 + y//8) % 2 else (90, 98, 108)
+            if part == 'top' and 6 <= x < 26 and 6 <= y < 26: base = (40, 44, 50) if (y % 4 < 2) else (70, 76, 84)      # 환기구
+            if part == 'side' and y in (13, 14, 17, 18) and 3 < x < S-4: base = col      # 색 띠
+            if part == 'front':
+                if 5 <= x < 27 and 5 <= y < 21: base = (30, 34, 40) if not lit else tuple(min(255, int(c*0.55 + 120)) for c in col)      # 창
+                if 5 <= x < 27 and 5 <= y < 21 and lit and (x + y) % 6 == 0: base = (255, 250, 230)
+                if 8 <= x < 24 and 24 <= y < 28: base = col if lit else tuple(c // 2 for c in col)      # 표시등 띠
+            px.append((*base, 255))
+    return png(S, S, px)
+for mid, ko, en, col, pat, key, lore in MACH:
+    for part in ('front', 'side', 'top'): w(f'assets/nu_blocks/textures/block/{mid}_{part}.png', mtex(col, part))
+    w(f'assets/nu_blocks/textures/block/{mid}_front_on.png', mtex(col, 'front', True))
+    for on in ('', '_on'):
+        w(f'assets/nu_blocks/models/block/{mid}{on}.json', {'parent': 'minecraft:block/orientable', 'textures': {'top': f'nu_blocks:block/{mid}_top', 'front': f'nu_blocks:block/{mid}_front{on}', 'side': f'nu_blocks:block/{mid}_side'}})
+    w(f'assets/nu_blocks/blockstates/{mid}.json', {'variants': {f'facing={f},lit={str(l).lower()}': {'model': f'nu_blocks:block/{mid}{"_on" if l else ""}', **({'y': r} if r else {})}
+        for f, r in (('north', 0), ('east', 90), ('south', 180), ('west', 270)) for l in (False, True)}})
+    w(f'assets/nu_blocks/models/item/{mid}.json', {'parent': f'nu_blocks:block/{mid}'})
+    w(f'data/nu_blocks/loot_table/blocks/{mid}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NB(mid)}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+    w(f'data/nu_blocks/recipe/{mid}.json', recipe({'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': pat, 'key': dict(key), 'result': {'id': NB(mid), 'count': 1}}))
+pk = os.path.join(O, 'data/minecraft/tags/block/mineable/pickaxe.json'); t = json.load(open(pk, encoding='utf8')) if os.path.exists(pk) else {'replace': False, 'values': []}
+t['values'] += [NB(m[0]) for m in MACH]; w('data/minecraft/tags/block/mineable/pickaxe.json', t)
+GUI = {'template': ('견본', 'Sample'), 'idle': ('대기', 'Idle'), 'working': ('작동 중', 'Working'), 'need': ('재료 부족', 'Need items'), 'full': ('결과 칸 가득', 'Output full'),
+       'paused': ('레드스톤 정지', 'Paused'), 'no_template': ('견본 없음', 'No sample')}
+for lg, ko in (('ko_kr', True), ('en_us', False)):
+    lp = os.path.join(O, f'assets/nu_blocks/lang/{lg}.json'); d = json.load(open(lp, encoding='utf8'))
+    for mid, k, e, *_ in MACH: d[f'block.nu_blocks.{mid}'] = k if ko else e
+    for k, (a, b) in GUI.items(): d[f'gui.nu_blocks.machine.{k}'] = a if ko else b
+    w(f'assets/nu_blocks/lang/{lg}.json', d)
+w('nu_blocks.machines.json', {'machines': [{'id': m[0], 'lore': m[6]} for m in MACH]})
+cnt['machines'] = len(MACH)
 print('CREATE_ADDON', cnt, 'blocks', len(blocks), 'materials', len(mats), 'units', len(units), 'tabs', len(tabs), 'reactors', len(reactors))
 # ---------- 기체 데이터팩·리소스팩 (26.3 -> 1.21.1) ----------
 if dp: subprocess.run([sys.executable, os.path.join(HERE, 'neo_port.py'), dp, rp, O], check=True)

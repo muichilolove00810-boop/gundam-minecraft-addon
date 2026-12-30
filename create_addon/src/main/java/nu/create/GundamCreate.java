@@ -98,7 +98,10 @@ public class GundamCreate {
         for (JsonElement e : read("/nu_blocks.materials.json").getAsJsonArray("materials"))
             materials.add(ITEMS.registerSimpleItem(e.getAsJsonObject().get("id").getAsString()));
         tab("armor", () -> blocks.get(0), out -> blocks.forEach(i -> out.accept(i.get())));
-        tab("materials", () -> materials.get(materials.size() - 1), out -> materials.forEach(i -> out.accept(i.get())));
+        NuMachines.register(BLOCKS, ITEMS, bus);      // 자동 공정 기계 (재료 탭 맨 뒤)
+        materials.addAll(NuMachines.ITEMS);
+        int icon = materials.size() - 1 - NuMachines.ITEMS.size();
+        tab("materials", () -> materials.get(icon), out -> materials.forEach(i -> out.accept(i.get())));
         NuGear.register(ITEMS, bus);
         tab("gear", () -> NuGear.ITEMS.get(0), out -> NuGear.ITEMS.forEach(i -> out.accept(i.get())));
         units();
