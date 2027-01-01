@@ -100,7 +100,10 @@ public class GundamCreate {
         tab("armor", () -> blocks.get(0), out -> blocks.forEach(i -> out.accept(i.get())));
         NuMachines.register(BLOCKS, ITEMS, bus);      // 자동 공정 기계 (재료 탭 맨 뒤)
         materials.addAll(NuMachines.ITEMS);
-        int icon = materials.size() - 1 - NuMachines.ITEMS.size();
+        NuWild.register(ITEMS, bus);      // 야생 무인 MS (생성알은 재료 탭 맨 뒤)
+        materials.add(NuWild.EGG);
+        NuGuide.register();      // 처음 들어오면 제작 안내 책
+        int icon = materials.size() - 2 - NuMachines.ITEMS.size();
         tab("materials", () -> materials.get(icon), out -> materials.forEach(i -> out.accept(i.get())));
         NuGear.register(ITEMS, bus);
         tab("gear", () -> NuGear.ITEMS.get(0), out -> NuGear.ITEMS.forEach(i -> out.accept(i.get())));

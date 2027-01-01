@@ -147,6 +147,40 @@ for lg, ko in (('ko_kr', True), ('en_us', False)):
     w(f'assets/nu_blocks/lang/{lg}.json', d)
 w('nu_blocks.machines.json', {'machines': [{'id': m[0], 'lore': m[6]} for m in MACH]})
 cnt['machines'] = len(MACH)
+# ---------- 재료 그림 다시 그리기: 주괴·합금 = 주괴 모양, 원석 = 덩어리 (item_art.py) ----------
+import item_art
+for k, v in item_art.all().items(): w(k, item_art.png_bytes(v))
+cnt['item_art'] = len(item_art.all())
 print('CREATE_ADDON', cnt, 'blocks', len(blocks), 'materials', len(mats), 'units', len(units), 'tabs', len(tabs), 'reactors', len(reactors))
 # ---------- 기체 데이터팩·리소스팩 (26.3 -> 1.21.1) ----------
 if dp: subprocess.run([sys.executable, os.path.join(HERE, 'neo_port.py'), dp, rp, O], check=True)
+# ---------- 야생 무인 MS (nu.create.WildMs): 기체 소환 함수에서 부품 모델과 서 있는 자세를 뽑아 둔다 ----------
+import re, glob
+WILD = [('zaku2', 30), ('gouf', 18), ('zaku_warrior', 18), ('leo', 22), ('char_zaku', 6),      # (기체, 나오는 비율) 양산기는 자주, 건담은 드물게
+        ('gundam_mk2', 4), ('wing_gundam', 3), ('gundam_x', 3), ('oo_gundam', 3), ('freedom', 3)]
+PART = re.compile(r'"nu_blocks:model":"([^"]+)"\}\},(?:(?!nu_blocks:model).)*?transformation:\{translation:\[([^\]]+)\],left_rotation:\[([^\]]+)\],scale:\[([^\]]+)\]')
+wl = []
+for uid, weight in WILD:
+    f = glob.glob(os.path.join(O, 'data', '*', 'function', 'm', uid, 'spawn.mcfunction'))
+    if not f: continue
+    t = open(f[0], encoding='utf8').read().split('\n')[0]; seat = float(re.match(r'summon item_display ~ ~([\d.]+) ~', t)[1])
+    hp = int(re.search(r'hp:(\d+)', t)[1]); fl = lambda s: [float(x.rstrip('f')) for x in s.split(',')]
+    parts = [[m]+fl(tr)+fl(q)+[fl(s)[0]] for m, tr, q, s in PART.findall(t) if m != 'ms:void']
+    wl.append({'id': uid, 'w': weight, 'seat': seat, 'hp': hp, 'parts': parts})
+w('nu_blocks.wildms.json', {'units': wl})
+hostile = glob.glob(os.path.join(O, 'data', '*', 'tags', 'entity_type', 'hostile.json'))
+for h in hostile:      # 탄 기체의 자동 조준이 무인 MS 도 노린다
+    d = json.load(open(h, encoding='utf8')); d['values'].append({'id': 'nu_blocks:wild_ms', 'required': False}); json.dump(d, open(h, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+w('data/nu_blocks/loot_table/entities/wild_ms.json', {'type': 'minecraft:entity', 'pools': [      # 쓰러뜨리면: 건다리움 재료 (약탈 마법으로 더)
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'nu_blocks:gundarium_ingot', 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 3, 'max': 8}}, {'function': 'minecraft:enchanted_count_increase', 'enchantment': 'minecraft:looting', 'count': {'min': 0, 'max': 2}}]}]},
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'nu_blocks:gundarium_alloy', 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}}]}]},
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'nu_blocks:armor_plate', 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}]}]},
+    {'rolls': 1, 'conditions': [{'condition': 'minecraft:random_chance', 'chance': 0.35}], 'entries': [{'type': 'minecraft:item', 'name': 'nu_blocks:movable_frame'}]},
+    {'rolls': 1, 'conditions': [{'condition': 'minecraft:random_chance', 'chance': 0.12}], 'entries': [{'type': 'minecraft:item', 'name': 'nu_blocks:reactor_1'}]}]})
+w('assets/nu_blocks/models/item/wild_ms_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
+for lg, ko in (('ko_kr', True), ('en_us', False)):
+    lp = os.path.join(O, f'assets/nu_blocks/lang/{lg}.json'); d = json.load(open(lp, encoding='utf8'))
+    d.update({'entity.nu_blocks.wild_ms': '무인 MS' if ko else 'Unmanned MS', 'item.nu_blocks.wild_ms_spawn_egg': '무인 MS 생성알' if ko else 'Unmanned MS Spawn Egg',
+              'message.nu_blocks.wild_ms': ('⚠ 무인 MS 접근: %s' if ko else '⚠ Unmanned MS approaching: %s'), 'gamerule.nuWildMs': '야생 무인 MS 출현' if ko else 'Wild unmanned MS spawn'})
+    w(f'assets/nu_blocks/lang/{lg}.json', d)
+print('WILD_MS', len(wl), [u['id'] for u in wl], 'parts', sum(len(u['parts']) for u in wl), 'hostile tags', len(hostile))

@@ -60,6 +60,7 @@ public final class NuClient {
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post ev) -> tick());
         NuSelfTest.init();
+        bus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers ev) -> ev.registerEntityRenderer(nu.create.NuWild.TYPE.get(), WildMsRenderer::new));
         bus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent ev) -> ev.register(nu.create.NuMachines.MENU.get(), MachineScreen::new));
         bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent ev) -> ev.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
             @Override
