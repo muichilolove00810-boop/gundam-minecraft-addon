@@ -191,7 +191,9 @@
 - [x] 제작 안내 책 (NuGuide): 처음 들어오면 광석 -> 주괴 -> 합금 -> 부품 -> 기체 순서, 기계, 무인 MS 설명 (7쪽)
 - [x] 재료 그림 다시 (item_art.py): 주괴·합금 = 바닐라 같은 비스듬한 주괴 모양, 원석 = 돌에 결정이 박힌 덩어리 (16x16)
 - [x] 모드팩 "건담 야생 팩" 3.0.0 (CurseForge 가져오기 zip): create 프로필 바탕 56개 + 가방, 셰이더 3종 (Complementary 켜 둠), 한번에 캐기 = FTB Ultimine. 다른 모드는 CurseForge 가 받음 (zip 에는 건담 모드와 설정만)
-  - [ ] 서버(neo_server)는 아직 예전 구성 (Create 6.0.11 + VeinMiner, 무인 MS 없음). 새 팩으로 서버에 들어가려면 서버 모드를 맞춰야 함
+  - [x] 서버도 같은 구성 (2027-01-01): 팩 56개 중 화면 전용 11개(Iris·Sodium·ImmediatelyFast·Entity Culling·Controlling·Searchables·Mouse Tweaks·IPN·libIPN·Colorwheel 둘)를 뺀 45개 + 건담. 예전 모드는 neo_server/old_mods_2026-12-30, 월드 백업 neo_server/backup
+  - [x] 서버 메모리 줄임 (게임과 같이 켜도록): -Xms512M -Xmx3G (예전 6G), 시야 6 / 처리 5칸, 서버켜기.bat 는 낮은 우선순위(BelowNormal). 켠 뒤 약 2.8GB
+  - [x] create_instance (런처 "건담 Create", 서버 접속 바로가기) 도 팩 57개로 (예전 것은 create_instance/old_jars/mods_2026-12-30)
 ## 할 것 (모델)
 - [x] 유니콘 2차: 얼굴 좁게 + 볼 가드, 가슴 위 각진 장갑, 무릎 장갑 (밴시도 같은 몸)
 - [ ] 유니콘 3차: 다음 기체도 자료집 사진에 맞추기
